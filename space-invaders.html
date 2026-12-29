@@ -1,0 +1,396 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAMEVERSE - Space Invaders</title>
+<button onclick="window.location.href='index.html'" class="back-button">
+  ← BACK TO GAMEVERSE
+</button>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #030611;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+h1 {
+  color: #00aaff;
+  text-shadow: 0 0 15px #008cff;
+  margin-top: 20px;
+}
+
+.hud {
+  display: flex;
+  justify-content: center;
+  gap: 35px;
+  margin: 15px;
+  font-size: 18px;
+}
+
+canvas {
+  display: block;
+  margin: 15px auto;
+  max-width: 95%;
+  background: #050b1d;
+  border: 2px solid #008cff;
+  box-shadow: 0 0 25px #007bff66;
+  border-radius: 10px;
+}
+
+button {
+  background: #ff174f;
+  color: white;
+  border: none;
+  padding: 13px 25px;
+  border-radius: 7px;
+  font-size: 16px;
+  cursor: pointer;
+  margin: 10px;
+}
+
+button:hover {
+  background: #007bff;
+}
+.back-button {
+  background: transparent;
+  color: #00eaff;
+  border: 2px solid #00eaff;
+  padding: 12px 20px;
+  margin: 12px;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.back-button:hover {
+  background: #00eaff;
+  color: #080b18;
+  box-shadow: 0 0 15px #00eaff;
+}
+.instructions {
+  color: #aab5d1;
+  padding: 10px;
+}
+
+#message {
+  color: #ff315d;
+  font-size: 22px;
+  font-weight: bold;
+  min-height: 28px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>👾 SPACE INVADERS</h1>
+
+<div class="hud">
+  <div>SCORE: <span id="score">0</span></div>
+  <div>LIVES: <span id="lives">3</span></div>
+  <div>LEVEL: <span id="level">1</span></div>
+</div>
+
+<canvas id="game" width="600" height="450"></canvas>
+
+<div id="message">DESTROY THE ALIENS!</div>
+
+<button onclick="startGame()">START / RESTART</button>
+
+<p class="instructions">
+  ← → Move spaceship | SPACE Shoot lasers
+</p>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player, aliens, bullets, enemyBullets;
+let score, lives, level, running;
+let keys = {};
+let alienDirection = 1;
+let lastShot = 0;
+let enemyShot = 0;
+let lastTime = 0;
+let animationId;
+
+function startGame() {
+  cancelAnimationFrame(animationId);
+
+  player = { x: 280, y: 405, w: 40, h: 25 };
+  aliens = [];
+  bullets = [];
+  enemyBullets = [];
+  score = 0;
+  lives = 3;
+  level = 1;
+  alienDirection = 1;
+  lastShot = 0;
+  enemyShot = 0;
+  running = true;
+
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 8; col++) {
+      aliens.push({
+        x: 65 + col * 60,
+        y: 55 + row * 42,
+        w: 30,
+        h: 25
+      });
+    }
+  }
+
+  document.getElementById("message").textContent =
+    "DESTROY THE ALIENS!";
+  updateHUD();
+  lastTime = performance.now();
+  loop(lastTime);
+}
+
+function updateHUD() {
+  document.getElementById("score").textContent = score;
+  document.getElementById("lives").textContent = lives;
+  document.getElementById("level").textContent = level;
+}
+
+function drawPlayer() {
+  ctx.fillStyle = "#00aaff";
+  ctx.shadowColor = "#00aaff";
+  ctx.shadowBlur = 15;
+
+  ctx.beginPath();
+  ctx.moveTo(player.x + 20, player.y);
+  ctx.lineTo(player.x + 40, player.y + 25);
+  ctx.lineTo(player.x, player.y + 25);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#ff174f";
+  ctx.fillRect(player.x + 17, player.y + 15, 6, 10);
+  ctx.shadowBlur = 0;
+}
+
+function drawAliens() {
+  aliens.forEach((a, i) => {
+    ctx.fillStyle = i % 2 ? "#ff174f" : "#00e5ff";
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 10;
+
+    ctx.fillRect(a.x + 5, a.y, 20, 7);
+    ctx.fillRect(a.x, a.y + 7, 30, 13);
+    ctx.fillRect(a.x + 5, a.y + 20, 5, 5);
+    ctx.fillRect(a.x + 20, a.y + 20, 5, 5);
+
+    ctx.fillStyle = "white";
+    ctx.fillRect(a.x + 7, a.y + 10, 5, 5);
+    ctx.fillRect(a.x + 19, a.y + 10, 5, 5);
+  });
+
+  ctx.shadowBlur = 0;
+}
+
+function drawBullets() {
+  ctx.shadowBlur = 12;
+
+  ctx.fillStyle = "#00e5ff";
+  ctx.shadowColor = "#00e5ff";
+  bullets.forEach(b => ctx.fillRect(b.x, b.y, 4, 13));
+
+  ctx.fillStyle = "#ff174f";
+  ctx.shadowColor = "#ff174f";
+  enemyBullets.forEach(b => ctx.fillRect(b.x, b.y, 5, 12));
+
+  ctx.shadowBlur = 0;
+}
+
+function moveAliens() {
+  let hitEdge = false;
+
+  aliens.forEach(a => {
+    if (a.x + a.w > 580 || a.x < 20) {
+      hitEdge = true;
+    }
+  });
+
+  if (hitEdge) {
+    alienDirection *= -1;
+    aliens.forEach(a => a.y += 18);
+  }
+
+  const speed = 0.8 + level * 0.25;
+
+  aliens.forEach(a => {
+    a.x += speed * alienDirection;
+
+    if (a.y + a.h >= player.y) {
+      endGame("ALIENS REACHED YOU!");
+    }
+  });
+}
+
+function shoot(now) {
+  if (keys[" "] && now - lastShot > 300) {
+    bullets.push({
+      x: player.x + 18,
+      y: player.y
+    });
+    lastShot = now;
+  }
+}
+
+function enemyShoot(now) {
+  if (now - enemyShot > Math.max(450, 1100 - level * 100)
+      && aliens.length > 0) {
+    const alien = aliens[
+      Math.floor(Math.random() * aliens.length)
+    ];
+
+    enemyBullets.push({
+      x: alien.x + 15,
+      y: alien.y + 20
+    });
+
+    enemyShot = now;
+  }
+}
+
+function collisions() {
+  bullets.forEach((b, bi) => {
+    aliens.forEach((a, ai) => {
+      if (
+        b.x < a.x + a.w &&
+        b.x + 4 > a.x &&
+        b.y < a.y + a.h &&
+        b.y + 13 > a.y
+      ) {
+        bullets[bi].dead = true;
+        aliens[ai].dead = true;
+        score += 10;
+      }
+    });
+  });
+
+  enemyBullets.forEach(b => {
+    if (
+      b.x < player.x + player.w &&
+      b.x + 5 > player.x &&
+      b.y < player.y + player.h &&
+      b.y + 12 > player.y
+    ) {
+      b.dead = true;
+      lives--;
+      updateHUD();
+
+      if (lives <= 0) {
+        endGame("GAME OVER!");
+      }
+    }
+  });
+
+  bullets = bullets.filter(b => !b.dead && b.y > -15);
+  enemyBullets = enemyBullets.filter(
+    b => !b.dead && b.y < 460
+  );
+  aliens = aliens.filter(a => !a.dead);
+}
+
+function drawBackground() {
+  ctx.clearRect(0, 0, 600, 450);
+
+  ctx.fillStyle = "#fff";
+  for (let i = 0; i < 45; i++) {
+    const x = (i * 137) % 600;
+    const y = (i * 83) % 450;
+    ctx.globalAlpha = 0.25 + (i % 3) * 0.2;
+    ctx.fillRect(x, y, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function loop(now) {
+  if (!running) return;
+
+  const dt = Math.min((now - lastTime) / 16.67, 2);
+  lastTime = now;
+
+  drawBackground();
+
+  if (keys["ArrowLeft"]) {
+    player.x -= 5 * dt;
+  }
+  if (keys["ArrowRight"]) {
+    player.x += 5 * dt;
+  }
+
+  player.x = Math.max(0, Math.min(560, player.x));
+
+  shoot(now);
+  enemyShoot(now);
+
+  bullets.forEach(b => b.y -= 8 * dt);
+  enemyBullets.forEach(b => b.y += 4 * dt);
+
+  moveAliens();
+  collisions();
+
+  drawPlayer();
+  drawAliens();
+  drawBullets();
+
+  if (!running) return;
+
+  updateHUD();
+
+  if (aliens.length === 0) {
+    level++;
+    aliens = [];
+
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 8; col++) {
+        aliens.push({
+          x: 65 + col * 60,
+          y: 55 + row * 42,
+          w: 30,
+          h: 25
+        });
+      }
+    }
+
+    bullets = [];
+    enemyBullets = [];
+    document.getElementById("message").textContent =
+      "LEVEL " + level + "!";
+  }
+
+  animationId = requestAnimationFrame(loop);
+}
+
+function endGame(message) {
+  running = false;
+  document.getElementById("message").textContent =
+    message + " FINAL SCORE: " + score;
+}
+
+document.addEventListener("keydown", e => {
+  if (["ArrowLeft", "ArrowRight", " "].includes(e.key)) {
+    e.preventDefault();
+  }
+  keys[e.key] = true;
+});
+
+document.addEventListener("keyup", e => {
+  keys[e.key] = false;
+});
+
+startGame();
+</script>
+
+</body>
+</html>

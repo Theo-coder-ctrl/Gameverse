@@ -1,0 +1,381 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAMEVERSE | Gaming Arcade</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #050713;
+  color: white;
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 25px 7%;
+  border-bottom: 1px solid #17233e;
+  box-shadow: 0 0 20px #0077ff33;
+}
+
+.logo {
+  font-size: 28px;
+  font-weight: 900;
+  color: #00aaff;
+  text-shadow: 0 0 15px #0088ff;
+}
+
+.logo span {
+  color: #ff254f;
+}
+
+nav a {
+  color: white;
+  text-decoration: none;
+  margin-left: 25px;
+  transition: .3s;
+}
+
+nav a:hover {
+  color: #00aaff;
+}
+
+.hero {
+  text-align: center;
+  padding: 90px 20px 55px;
+  background:
+    radial-gradient(ellipse at 20% 50%, #003b8050, transparent 55%),
+    radial-gradient(ellipse at 80% 50%, #9c002d40, transparent 55%);
+}
+
+.hero h1 {
+  font-size: clamp(38px, 7vw, 70px);
+  font-weight: 900;
+  text-shadow: 0 0 20px #008cff;
+}
+
+.hero h1 span {
+  color: #ff244f;
+  text-shadow: 0 0 20px #ff003c;
+}
+
+.hero p {
+  color: #aab5d1;
+  margin: 18px 0 30px;
+}
+
+.search-box {
+  max-width: 550px;
+  margin: auto;
+  display: flex;
+  background: #10182c;
+  border: 1px solid #008cff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 18px #008cff55;
+}
+
+.search-box input {
+  flex: 1;
+  padding: 17px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: white;
+  font-size: 16px;
+  min-width: 0;
+}
+
+.search-box button {
+  background: #007bff;
+  border: none;
+  color: white;
+  padding: 0 24px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.section {
+  padding: 35px 7%;
+}
+
+.section h2 {
+  margin-bottom: 25px;
+  font-size: 25px;
+  text-shadow: 0 0 10px #008cff;
+}
+
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 35px;
+}
+
+.category {
+  padding: 12px 20px;
+  background: #10182c;
+  border: 1px solid #263b60;
+  border-radius: 8px;
+  cursor: pointer;
+  color: white;
+}
+
+.category:hover,
+.category.active {
+  background: #073c70;
+  border-color: #00aaff;
+  box-shadow: 0 0 12px #008cff;
+}
+
+.games {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(220px, 1fr));
+  gap: 22px;
+}
+
+.game-card {
+  background: #10182c;
+  border: 1px solid #24334f;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: .3s;
+}
+
+.game-card:hover {
+  transform: translateY(-6px);
+  border-color: #ff254f;
+  box-shadow: 0 0 20px #ff174955;
+}
+
+.game-image {
+  height: 145px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 65px;
+  background:
+    linear-gradient(135deg, #073c70, #350b35);
+}
+
+.game-card h3 {
+  padding: 15px 15px 5px;
+}
+
+.game-card p {
+  color: #9aaac5;
+  padding: 0 15px;
+  font-size: 13px;
+}
+
+.play-btn {
+  display: block;
+  margin: 15px;
+  padding: 12px;
+  background: #ff174f;
+  color: white;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 7px;
+  font-weight: bold;
+  cursor: pointer;
+  border: none;
+  width: calc(100% - 30px);
+}
+
+.play-btn:hover {
+  background: #007bff;
+  box-shadow: 0 0 15px #008cff;
+}
+
+footer {
+  text-align: center;
+  padding: 30px;
+  margin-top: 50px;
+  color: #78849e;
+  border-top: 1px solid #17233e;
+}
+
+.no-results {
+  display: none;
+  color: #ff5274;
+  padding: 20px 0;
+}
+
+@media(max-width: 600px) {
+  header {
+    flex-direction: column;
+    gap: 20px;
+  }
+  nav a {
+    margin: 0 8px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">GAME<span>VERSE</span></div>
+  <nav>
+    <a href="#">Home</a>
+    <a href="#games">Games</a>
+    <a href="#categories">Categories</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>ENTER THE <span>GAMEVERSE</span></h1>
+  <p>One Arcade. Endless Adventures. Choose your game!</p>
+
+  <div class="search-box">
+    <input
+      type="text"
+      id="searchInput"
+      placeholder="Search for a game..."
+    >
+    <button onclick="searchGames()">SEARCH</button>
+  </div>
+</section>
+
+<section class="section" id="categories">
+  <h2>⚡ GAME CATEGORIES</h2>
+
+  <div class="categories">
+    <button class="category active" onclick="filterGames('all', this)">All Games</button>
+    <button class="category" onclick="filterGames('action', this)">Action</button>
+    <button class="category" onclick="filterGames('racing', this)">Racing</button>
+    <button class="category" onclick="filterGames('puzzle', this)">Puzzle</button>
+    <button class="category" onclick="filterGames('sports', this)">Sports</button>
+    <button class="category" onclick="filterGames('arcade', this)">Arcade</button>
+  </div>
+</section>
+
+<section class="section" id="games">
+  <h2>🔥 POPULAR GAMES</h2>
+
+  <div class="games" id="gameList">
+
+    <div class="game-card" data-name="space adventure" data-category="action">
+      <div class="game-image">🚀</div>
+      <h3>Space Adventure</h3>
+      <p>Explore the galaxy!</p>
+     <button class="play-btn" onclick="window.location.href='space-invaders.html'">
+      PLAY NOW
+     </button>
+    <div class="game-card" data-name="Neon Car Racing" data-category="Racing">
+      <div class="game-image">🏎️</div>
+      <h3>NEON CAR RACING</h3>
+      <p>Dodge traffic and beat your high score!</p>
+      <button onclick="location.href='car-racing.html'">PLAY NOW</button>
+    </div>
+
+    <div class="game-card data-name="Tic Tac Toe" data-category="Puzzle">
+      <div class="game-image">❌⭕</div>
+      <h3>TIC-TAC-TOE</h3>
+      <p>Challenge a friend in this classic game!</p>
+      <button class="play-btn" onclick="location.href='tic-tac-toe.html'">PLAY NOW</button>
+    </div>
+
+    <div class="game-card" data-name="Basketball Shooter" data-category="Sports">
+      <div class="game-image">🏀</div>
+      <h3>BASKETBALL SHOOTER</h3>
+      <p>Take your shots and beat the high score!</p>
+      <button class="play-btn" onclick="location.href='basketball.html'">PLAY NOW</button>
+    </div>
+
+    <div class="game-card" data-name="Snake" data-category="Arcade">
+     <div class="game-image">🐍</div>
+     <h3>NEON SNAKE</h3>
+     <p>Eat the food, grow longer and beat your high score!</p>
+     <button class="play-btn" onclick="location.href='snake.html'">PLAY NOW</button>
+    </div>
+
+    <div class="game-card" data-name="Brick Breaker" data-category="Arcade">
+      <div class="game-image">🧱</div>
+      <h3>NEON BRICK BREAKER</h3>
+      <p>Destroy neon bricks and beat every level!</p>
+      <button class="play-btn" onclick="location.href='brick-breaker.html'">PLAY NOW</button>
+    </div>
+
+    <div class="game-card" data-name="Memory Match" data-category="Puzzle">
+      <div class="game-image">🧠</div>
+      <h3>MEMORY MATCH</h3>
+      <p>Test your memory and match all the pairs!</p>
+      <button class="play-btn" onclick="location.href='memory-match.html'">PLAY NOW</button>
+    </div>
+
+  <p class="no-results" id="noResults">No games found. Try another search!</p>
+</section>
+
+<footer>
+  © 2026 GAMEVERSE | PLAY • EXPLORE • ENJOY
+</footer>
+
+<script>
+function searchGames() {
+  const search = document
+    .getElementById("searchInput")
+    .value.toLowerCase();
+
+  let found = 0;
+
+  document.querySelectorAll(".game-card").forEach(card => {
+    const name = card.dataset.name;
+    const show = name.includes(search);
+
+    card.style.display = show ? "block" : "none";
+    if (show) found++;
+  });
+
+  document.getElementById("noResults").style.display =
+    found === 0 ? "block" : "none";
+}
+
+document.getElementById("searchInput").addEventListener(
+  "input", searchGames
+);
+
+function filterGames(category, button) {
+  document.querySelectorAll(".category").forEach(btn => {
+    btn.classList.remove("active");
+  });
+
+  button.classList.add("active");
+
+  let found = 0;
+
+  document.querySelectorAll(".game-card").forEach(card => {
+    const show = category === "all" ||
+      card.dataset.category === category;
+
+    card.style.display = show ? "block" : "none";
+    if (show) found++;
+  });
+
+  document.getElementById("noResults").style.display =
+    found === 0 ? "block" : "none";
+
+  document.getElementById("searchInput").value = "";
+}
+
+function playGame(name) {
+  alert(name + " is coming soon! Add a game to play here.");
+}
+</script>
+
+</body>
+</html>

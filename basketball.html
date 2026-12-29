@@ -1,0 +1,406 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GAMEVERSE - Basketball Shooter</title>
+<style>
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  padding:15px;
+  text-align:center;
+  background:#050816;
+  color:white;
+  font-family:Arial,sans-serif;
+}
+h1 { color:#00eaff; text-shadow:0 0 15px #00eaff; }
+button {
+  background:transparent;
+  border:2px solid #00eaff;
+  color:#00eaff;
+  padding:11px 17px;
+  border-radius:8px;
+  margin:6px;
+  cursor:pointer;
+  font-weight:bold;
+}
+button:hover { background:#00eaff; color:#050816; }
+canvas {
+  display:block;
+  width:min(95vw,500px);
+  height:auto;
+  margin:15px auto;
+  background:#101b35;
+  border:2px solid #00eaff;
+  border-radius:10px;
+}
+.stats { color:#00eaff; font-size:19px; }
+#message { color:#ff365d; min-height:24px; }
+</style>
+</head>
+<body>
+
+<h1>🏀 BASKETBALL SHOOTER</h1>
+
+<button onclick="location.href='index.html'">
+← BACK TO GAMEVERSE
+</button>
+
+<div class="stats">
+Score: <span id="score">0</span>
+&nbsp; | &nbsp;
+Time: <span id="time">60</span>s
+</div>
+
+<canvas id="game" width="500" height="550"></canvas>
+
+<p id="message">Click or tap the court to aim and shoot!</p>
+
+<button onclick="startGame()">START / RESTART</button>
+
+<p>Click or tap anywhere on the court to shoot.</p>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let ball, hoop, score, timeLeft;
+let playing = false;
+let timer, animation;
+let hoopDirection = 1;
+let lastShot = 0;
+
+function startGame() {
+  clearInterval(timer);
+  cancelAnimationFrame(animation);
+
+  ball = null;
+  hoop = {x:350, y:130, width:100};
+  score = 0;
+  timeLeft = 60;
+  playing = true;
+  hoopDirection = 1;
+
+  document.getElementById("score").textContent = 0;
+  document.getElementById("time").textContent = 60;
+  document.getElementById("message").textContent = "Let's play!";
+
+  timer = setInterval(() => {
+    timeLeft--;
+    document.getElementById("time").textContent = timeLeft;
+    if (timeLeft <= 0) endGame();
+  }, 1000);
+
+  draw();
+  loop();
+}
+
+canvas.addEventListener("pointerdown", event => {
+  if (!playing || ball) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const x = (event.clientX - rect.left) * 500 / rect.width;
+  const y = (event.clientY - rect.top) * 550 / rect.height;
+
+  const startX = 100;
+  const startY = 455;
+
+  ball = {
+    x: startX,
+    y: startY,
+    vx: (x - startX) * 0.055,
+    vy: Math.min(-5, (y - startY) * 0.055),
+    scored: false
+  };
+});
+
+
+function drawCourt() {
+  // Stadium background
+  const bg = ctx.createLinearGradient(0, 0, 0, 550);
+  bg.addColorStop(0, "#080e25");
+  bg.addColorStop(0.45, "#182b49");
+  bg.addColorStop(1, "#58321f");
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 500, 550);
+
+  // Stadium lights
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = "rgba(0,234,255,0.12)";
+    ctx.beginPath();
+    ctx.arc(50 + i * 100, 25, 35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Wooden floor
+  const floor = ctx.createLinearGradient(0, 250, 0, 550);
+  floor.addColorStop(0, "#b87943");
+  floor.addColorStop(1, "#61351f");
+
+  ctx.fillStyle = floor;
+  ctx.fillRect(0, 250, 500, 300);
+
+  // Floorboards
+  for (let y = 270; y < 550; y += 24) {
+    ctx.strokeStyle = "rgba(45,20,10,0.3)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(500, y);
+    ctx.stroke();
+  }
+
+  // Court boundary
+  ctx.strokeStyle = "#ffe2b8";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(18, 255, 464, 290);
+
+  // Center circle
+  ctx.beginPath();
+  ctx.arc(250, 420, 65, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Three-point style arc
+  ctx.beginPath();
+  ctx.arc(250, 175, 205, 0.15, Math.PI - 0.15);
+  ctx.stroke();
+
+  // Key / paint area
+  ctx.fillStyle = "rgba(0,234,255,0.10)";
+  ctx.fillRect(155, 255, 190, 125);
+  ctx.strokeRect(155, 255, 190, 125);
+
+  // Backboard support
+  ctx.strokeStyle = "#a8c9e8";
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(hoop.x, hoop.y - 90);
+  ctx.lineTo(hoop.x, hoop.y - 65);
+  ctx.stroke();
+
+  // Glass backboard
+  ctx.fillStyle = "rgba(150,225,255,0.15)";
+  ctx.strokeStyle = "#d7f6ff";
+  ctx.lineWidth = 4;
+  ctx.fillRect(hoop.x - 52, hoop.y - 85, 104, 48);
+  ctx.strokeRect(hoop.x - 52, hoop.y - 85, 104, 48);
+
+  // Backboard target
+  ctx.strokeStyle = "#ff365d";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(hoop.x - 20, hoop.y - 65, 40, 23);
+
+  // Hoop glow
+  ctx.shadowColor = "#ff315b";
+  ctx.shadowBlur = 20;
+  ctx.strokeStyle = "#ff315b";
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.ellipse(hoop.x, hoop.y, 40, 10, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Net
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+
+  for (let i = -30; i <= 30; i += 15) {
+    ctx.beginPath();
+    ctx.moveTo(hoop.x + i, hoop.y + 3);
+    ctx.lineTo(hoop.x + i * 0.55, hoop.y + 48);
+    ctx.stroke();
+  }
+
+  for (let y = 15; y <= 40; y += 12) {
+    ctx.beginPath();
+    ctx.moveTo(hoop.x - 25 + y * 0.25, hoop.y + y);
+    ctx.lineTo(hoop.x + 25 - y * 0.25, hoop.y + y);
+    ctx.stroke();
+  }
+}
+
+
+function drawBall(x, y) {
+  // Ball shadow
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.beginPath();
+  ctx.ellipse(x + 5, y + 20, 18, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Basketball gradient
+  const gradient = ctx.createRadialGradient(
+    x - 7, y - 8, 2,
+    x, y, 20
+  );
+
+  gradient.addColorStop(0, "#ffca66");
+  gradient.addColorStop(0.5, "#ff8c21");
+  gradient.addColorStop(1, "#b94308");
+
+  ctx.fillStyle = gradient;
+  ctx.shadowColor = "#ff8c21";
+  ctx.shadowBlur = 14;
+
+  ctx.beginPath();
+  ctx.arc(x, y, 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+
+  // Basketball seams
+  ctx.strokeStyle = "#572408";
+  ctx.lineWidth = 2.5;
+
+  ctx.beginPath();
+  ctx.moveTo(x - 18, y);
+  ctx.lineTo(x + 18, y);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 10, -Math.PI / 2, Math.PI / 2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(x, y, 10, Math.PI / 2, Math.PI * 1.5);
+  ctx.stroke();
+
+  // Small highlight
+  ctx.fillStyle = "rgba(255,255,255,0.35)";
+  ctx.beginPath();
+  ctx.arc(x - 7, y - 8, 4, 0, Math.PI * 2);
+  ctx.fill();
+}
+function drawPlayer() {
+  // Legs
+  ctx.strokeStyle = "#111827";
+  ctx.lineWidth = 13;
+  ctx.lineCap = "round";
+
+  ctx.beginPath();
+  ctx.moveTo(88, 465);
+  ctx.lineTo(78, 520);
+  ctx.moveTo(112, 465);
+  ctx.lineTo(125, 520);
+  ctx.stroke();
+
+  // Basketball shoes
+  ctx.fillStyle = "#ff365d";
+  ctx.fillRect(62, 514, 25, 10);
+  ctx.fillRect(116, 514, 25, 10);
+
+  // Body and jersey
+  ctx.fillStyle = "#00aaff";
+  ctx.beginPath();
+  ctx.roundRect(70, 400, 60, 75, 12);
+  ctx.fill();
+
+  // Jersey number
+  ctx.fillStyle = "white";
+  ctx.font = "bold 20px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("67", 100, 445);
+
+  // Arms
+  ctx.strokeStyle = "#a9653e";
+  ctx.lineWidth = 12;
+
+  ctx.beginPath();
+  ctx.moveTo(75, 415);
+  ctx.lineTo(88, 438);
+  ctx.lineTo(100, 455);
+
+  ctx.moveTo(125, 415);
+  ctx.lineTo(115, 438);
+  ctx.lineTo(100, 455);
+  ctx.stroke();
+
+  // Head
+  ctx.fillStyle = "#a9653e";
+  ctx.beginPath();
+  ctx.arc(100, 380, 22, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hair
+  ctx.fillStyle = "#171717";
+  ctx.beginPath();
+  ctx.arc(100, 369, 21, Math.PI, Math.PI * 2);
+  ctx.fill();
+}
+
+function loop() {
+  if (!playing) return;
+
+  hoop.x += hoopDirection * 1.8;
+  if (hoop.x > 390 || hoop.x < 290) hoopDirection *= -1;
+
+  drawCourt();
+  drawPlayer();
+
+  if (ball) {
+    const previousY = ball.y;
+
+    // Move the basketball
+      ball.x += ball.vx;
+      ball.y += ball.vy;
+      ball.vy += 0.22;
+
+    // Bounce off the left wall
+      if (ball.x - 18 < 0) {
+      ball.x = 18;
+      ball.vx = Math.abs(ball.vx) * 0.85;
+   }
+
+    // Bounce off the right wall
+      if (ball.x + 18 > canvas.width) {
+      ball.x = canvas.width - 18;
+      ball.vx = -Math.abs(ball.vx) * 0.85;
+   }
+
+    // Check whether the ball crosses the hoop opening.
+    if (
+      !ball.scored &&
+      previousY < hoop.y &&
+      ball.y >= hoop.y &&
+      ball.x > hoop.x - 34 &&
+      ball.x < hoop.x + 34 &&
+      ball.vy > 0
+    ) {
+      score += 2;
+      ball.scored = true;
+      document.getElementById("score").textContent = score;
+      document.getElementById("message").textContent = "🏀 SWISH! +2 POINTS";
+    }
+    drawBall(ball.x, ball.y);
+
+   if (ball.y > 570) {
+     ball = null;
+   }
+  }
+
+  if (!ball) drawBall(100, 455);
+
+  animation = requestAnimationFrame(loop);
+}
+
+function draw() {
+  drawCourt();
+  drawPlayer();
+  drawBall(100, 455);
+}
+
+function endGame() {
+  playing = false;
+  clearInterval(timer);
+  cancelAnimationFrame(animation);
+
+  document.getElementById("message").textContent =
+    "TIME UP! Final score: " + score + " points!";
+}
+
+draw();
+</script>
+</body>
+</html>

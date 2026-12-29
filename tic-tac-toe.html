@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAMEVERSE - Tic Tac Toe</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  background: #050816;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 20px;
+}
+h1 {
+  color: #00eaff;
+  text-shadow: 0 0 15px #00eaff;
+}
+button {
+  background: transparent;
+  border: 2px solid #00eaff;
+  color: #00eaff;
+  border-radius: 8px;
+  padding: 12px 18px;
+  margin: 8px;
+  cursor: pointer;
+  font-weight: bold;
+}
+button:hover {
+  background: #00eaff;
+  color: #050816;
+  box-shadow: 0 0 15px #00eaff;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 100px);
+  gap: 10px;
+  justify-content: center;
+  margin: 25px auto;
+}
+.cell {
+  width: 100px;
+  height: 100px;
+  font-size: 48px;
+  background: #101b35;
+  border: 2px solid #00eaff;
+  border-radius: 10px;
+}
+#status {
+  color: #ff365d;
+  font-size: 20px;
+  font-weight: bold;
+}
+.scores {
+  color: #00eaff;
+  font-size: 18px;
+}
+</style>
+</head>
+<body>
+
+<h1>❌ TIC-TAC-TOE ⭕</h1>
+
+<button onclick="location.href='index.html'">
+← BACK TO GAMEVERSE
+</button>
+
+<div class="scores">
+  Player X: <span id="xScore">0</span>
+  &nbsp; | &nbsp;
+  Player O: <span id="oScore">0</span>
+</div>
+
+<p id="status">Player X's turn</p>
+
+<div class="board" id="board">
+  <button class="cell" onclick="play(0)"></button>
+  <button class="cell" onclick="play(1)"></button>
+  <button class="cell" onclick="play(2)"></button>
+  <button class="cell" onclick="play(3)"></button>
+  <button class="cell" onclick="play(4)"></button>
+  <button class="cell" onclick="play(5)"></button>
+  <button class="cell" onclick="play(6)"></button>
+  <button class="cell" onclick="play(7)"></button>
+  <button class="cell" onclick="play(8)"></button>
+</div>
+
+<button onclick="restart()">NEW ROUND</button>
+<button onclick="resetScores()">RESET SCORES</button>
+
+<script>
+let cells = Array(9).fill("");
+let player = "X";
+let gameOver = false;
+let xScore = 0;
+let oScore = 0;
+
+const buttons = document.querySelectorAll(".cell");
+const statusText = document.getElementById("status");
+
+const wins = [
+  [0,1,2], [3,4,5], [6,7,8],
+  [0,3,6], [1,4,7], [2,5,8],
+  [0,4,8], [2,4,6]
+];
+
+function play(index) {
+  if (cells[index] || gameOver) return;
+
+  cells[index] = player;
+  buttons[index].textContent = player;
+  buttons[index].style.color =
+    player === "X" ? "#00eaff" : "#ff365d";
+
+  const winner = wins.find(combo =>
+    combo.every(i => cells[i] === player)
+  );
+
+  if (winner) {
+    gameOver = true;
+    statusText.textContent = "Player " + player + " wins!";
+    if (player === "X") xScore++;
+    else oScore++;
+    updateScores();
+    return;
+  }
+
+  if (cells.every(cell => cell !== "")) {
+    gameOver = true;
+    statusText.textContent = "It's a draw!";
+    return;
+  }
+
+  player = player === "X" ? "O" : "X";
+  statusText.textContent = "Player " + player + "'s turn";
+}
+
+function restart() {
+  cells = Array(9).fill("");
+  player = "X";
+  gameOver = false;
+  buttons.forEach(button => button.textContent = "");
+  statusText.textContent = "Player X's turn";
+}
+
+function updateScores() {
+  document.getElementById("xScore").textContent = xScore;
+  document.getElementById("oScore").textContent = oScore;
+}
+
+function resetScores() {
+  xScore = 0;
+  oScore = 0;
+  updateScores();
+  restart();
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAMEVERSE - Neon Racing</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  background:#050816; color:white; text-align:center;
+  font-family:Arial,sans-serif; padding:15px;
+}
+h1 { color:#00eaff; text-shadow:0 0 15px #00eaff; }
+button {
+  background:transparent; color:#00eaff;
+  border:2px solid #00eaff; border-radius:8px;
+  padding:11px 17px; margin:6px; cursor:pointer;
+  font-weight:bold;
+}
+button:hover { background:#00eaff; color:#050816; }
+canvas {
+  display:block; width:min(95vw,400px); height:auto;
+  margin:15px auto; border:2px solid #00eaff;
+  box-shadow:0 0 20px #0077ff66;
+  background:#101827;
+}
+.stats { font-size:19px; color:#00eaff; }
+#message { color:#ff365d; min-height:22px; }
+</style>
+</head>
+<body>
+
+<h1>🏎️ NEON RACING</h1>
+<button onclick="location.href='index.html'">← BACK TO GAMEVERSE</button>
+
+<div class="stats">
+  Score: <span id="score">0</span> |
+  Best: <span id="best">0</span>
+</div>
+
+<canvas id="game" width="400" height="600"></canvas>
+
+<p id="message">Press START to race!</p>
+<button onclick="startGame()">START / RESTART</button>
+
+<p>Use ← and → arrow keys or A and D to steer.</p>
+
+<div>
+  <button onclick="steer(-1)">◀ LEFT</button>
+  <button onclick="steer(1)">RIGHT ▶</button>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player, cars, score, speed, playing, timer;
+let roadOffset = 0;
+let best = Number(localStorage.getItem("racingBest")) || 0;
+
+document.getElementById("best").textContent = best;
+
+const lanes = [75, 200, 325];
+
+function startGame() {
+  clearInterval(timer);
+  player = { x: 200, y: 500, lane: 1 };
+  cars = [];
+  score = 0;
+  speed = 4;
+  playing = true;
+
+  document.getElementById("score").textContent = 0;
+  document.getElementById("message").textContent = "GO!";
+
+  draw();
+  timer = setInterval(update, 20);
+}
+
+function steer(dir) {
+  if (!playing) return;
+  player.lane = Math.max(0, Math.min(2, player.lane + dir));
+  player.x = lanes[player.lane];
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
+    e.preventDefault();
+    steer(-1);
+  }
+  if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
+    e.preventDefault();
+    steer(1);
+  }
+});
+
+function update() {
+  score++;
+  speed = 9 + Math.min(15, score / 100);
+
+  document.getElementById("score").textContent = score;
+
+  if (Math.random() < 0.025 + speed * 0.002) {
+    const lane = Math.floor(Math.random() * 3);
+    if (!cars.some(car => car.lane === lane && car.y < 130)) {
+      cars.push({
+        lane,
+        x: lanes[lane],
+        y: -70,
+        color: Math.random() < 0.5 ? "#ff315b" : "#b34dff"
+      });
+    }
+  }
+
+  cars.forEach(car => car.y += speed);
+  cars = cars.filter(car => car.y < 680);
+
+  for (const car of cars) {
+    if (
+      car.lane === player.lane &&
+      car.y + 65 > player.y &&
+      car.y < player.y + 65
+    ) {
+      endGame();
+      return;
+    }
+  }
+
+  roadOffset = (roadOffset + speed) % 60;
+  draw();
+}
+
+function drawCar(x, y, color) {
+  ctx.fillStyle = color;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 15;
+  ctx.fillRect(x - 24, y, 48, 65);
+
+  ctx.fillStyle = "#101827";
+  ctx.fillRect(x - 16, y + 10, 32, 15);
+  ctx.fillRect(x - 16, y + 39, 32, 12);
+
+  ctx.shadowBlur = 0;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, 400, 600);
+
+  ctx.fillStyle = "#101827";
+  ctx.fillRect(25, 0, 350, 600);
+
+  // Road edges
+  ctx.fillStyle = "#00eaff";
+  ctx.fillRect(22, 0, 3, 600);
+  ctx.fillRect(375, 0, 3, 600);
+
+  // Lane markings
+  ctx.strokeStyle = "#66738b";
+  ctx.lineWidth = 3;
+  ctx.setLineDash([30, 30]);
+  ctx.lineDashOffset = -roadOffset;
+
+  ctx.beginPath();
+  ctx.moveTo(137, 0);
+  ctx.lineTo(137, 600);
+  ctx.moveTo(263, 0);
+  ctx.lineTo(263, 600);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Traffic
+  cars.forEach(car => drawCar(car.x, car.y, car.color));
+
+  // Player
+  if (player) drawCar(player.x, player.y, "#00eaff");
+}
+
+function endGame() {
+  clearInterval(timer);
+  playing = false;
+
+  if (score > best) {
+    best = score;
+    localStorage.setItem("racingBest", best);
+    document.getElementById("best").textContent = best;
+  }
+
+  document.getElementById("message").textContent =
+    "RACE OVER! Final score: " + score;
+  draw();
+}
+
+draw();
+</script>
+</body>
+</html>
