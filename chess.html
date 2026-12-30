@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAMEVERSE - Neon Chess</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#050816;color:#fff;font-family:Arial,sans-serif;text-align:center;padding:22px}
+h1{color:#00eaff;text-shadow:0 0 14px #00eaff;margin:8px 0}
+.subtitle{color:#aab8d4;margin-bottom:20px}
+.game{width:min(94vw,560px);margin:auto}
+.status{padding:12px;border:1px solid #00eaff;border-radius:10px;background:#0b1730;margin:12px 0;color:#fff}
+.board{display:grid;grid-template-columns:repeat(8,1fr);border:4px solid #00eaff;box-shadow:0 0 22px #007bff;border-radius:5px;overflow:hidden;aspect-ratio:1}
+.square{border:0;padding:0;display:grid;place-items:center;position:relative;aspect-ratio:1;cursor:pointer;font-family:"Segoe UI Symbol","DejaVu Sans",serif;font-size:clamp(27px,7vw,52px);line-height:1}
+.light{background:#d9e7f4}.dark{background:#47718d}
+.square.selected{box-shadow:inset 0 0 0 5px #00eaff}
+.square.move::after{content:"";width:22%;height:22%;border-radius:50%;background:#00b7a5;opacity:.8;position:absolute}
+.square.capture::after{content:"";position:absolute;inset:4%;border:4px solid #00b7a5;border-radius:50%}
+.white-piece{color:#fff;text-shadow:1px 2px 2px #17212d,-1px -1px 1px #17212d}
+.black-piece{color:#101820;text-shadow:0 1px 1px #fff}
+.controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+button.control{background:#101d3b;color:#fff;border:1px solid #ff3158;border-radius:8px;padding:11px 17px;font-weight:bold;cursor:pointer}
+button.control:hover{background:#ff3158;box-shadow:0 0 12px #ff3158}
+.moves{background:#0b1228;border:1px solid #263b61;border-radius:9px;padding:12px;text-align:left;max-height:120px;overflow:auto;color:#c8d7f2}
+.note{color:#92a5c8;font-size:13px;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>♟ GAMEVERSE CHESS</h1>
+<div class="subtitle">Challenge a friend. Think ahead. Own the board.</div>
+<main class="game">
+ <div class="status" id="status">White to move</div>
+ <div class="board" id="board" aria-label="Chess board"></div>
+ <div class="controls">
+  <button class="control" id="undo">↶ Undo</button>
+  <button class="control" id="restart">⟳ New Game</button>
+  <button class="control" id="flip">⇅ Flip Board</button>
+ </div>
+ <div class="moves" id="moves">Moves will appear here.</div>
+ <div class="note">Two-player local chess • Tap a piece, then tap a highlighted square.</div>
+</main>
+<script>
+const game = new Chess();
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('status');
+const movesEl = document.getElementById('moves');
+const symbols = {wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+let selected = null, legalTargets = [], flipped = false;
+function render(){
+ boardEl.innerHTML='';
+ const files = flipped ? 'hgfedcba' : 'abcdefgh';
+ const ranks = flipped ? '12345678' : '87654321';
+ for(const rank of ranks){
+  for(const file of files){
+   const sq=file+rank, piece=game.get(sq), btn=document.createElement('button');
+   btn.className='square '+(((files.indexOf(file)+ranks.indexOf(rank))%2===0)?'light':'dark');
+   btn.setAttribute('aria-label',sq+(piece?' '+piece.color+' '+piece.type:''));
+   if(selected===sq)btn.classList.add('selected');
+   if(legalTargets.includes(sq))btn.classList.add(piece?'capture':'move');
+   if(piece){const code=piece.color+piece.type;btn.textContent=symbols[code];btn.classList.add(piece.color==='w'?'white-piece':'black-piece');}
+   btn.addEventListener('click',()=>tapSquare(sq));
+   boardEl.appendChild(btn);
+  }
+ }
+ updateStatus();
+ const hist=game.history();
+ if(hist.length){
+  const pairs=[];for(let i=0;i<hist.length;i+=2)pairs.push((Math.floor(i/2)+1)+'. '+hist[i]+(hist[i+1]?' '+hist[i+1]:''));
+  movesEl.textContent=pairs.join('   ');
+ }else movesEl.textContent='Moves will appear here.';
+}
+function tapSquare(sq){
+ if(selected){
+  const move=game.move({from:selected,to:sq,promotion:'q'});
+  if(move){selected=null;legalTargets=[];render();return;}
+ }
+ const piece=game.get(sq);
+ if(piece&&piece.color===game.turn()){
+  selected=sq;
+  legalTargets=game.moves({square:sq,verbose:true}).map(m=>m.to);
+ }else{selected=null;legalTargets=[];}
+ render();
+}
+function updateStatus(){
+ let msg=(game.turn()==='w'?'White':'Black')+' to move';
+ if(game.in_checkmate())msg='Checkmate! '+(game.turn()==='w'?'Black':'White')+' wins.';
+ else if(game.in_draw())msg='Draw!';
+ else if(game.in_check())msg+=' — CHECK!';
+ statusEl.textContent=msg;
+}
+document.getElementById('undo').onclick=()=>{game.undo();selected=null;legalTargets=[];render();};
+document.getElementById('restart').onclick=()=>{game.reset();selected=null;legalTargets=[];render();};
+document.getElementById('flip').onclick=()=>{flipped=!flipped;render();};
+render();
+</script>
+</body>
+</html>
