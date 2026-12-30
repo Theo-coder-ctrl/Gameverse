@@ -58,7 +58,9 @@ const ctx = canvas.getContext("2d");
 let player, cars, score, speed, playing, timer;
 let roadOffset = 0;
 let crashing = false;
+let crashed = false;
 let crashAnimation = null;
+let crashStart = 0;
 let crashStart = 0;
 
 let best = Number(localStorage.getItem("racingBest")) || 0;
@@ -68,6 +70,7 @@ const lanes = [75, 200, 325];
 
 function startGame() {
   clearInterval(timer);
+  crashed = false;
 
   if (crashAnimation) {
     cancelAnimationFrame(crashAnimation);
@@ -125,6 +128,29 @@ function update() {
       });
     }
   }
+
+  cars.forEach(car => car.y += speed);
+  cars = cars.filter(car => car.y < 680);
+
+  // Improved rectangle collision detection
+  for (const car of cars) {
+    const overlapX =
+      player.x - 24 < car.x + 24 &&
+      player.x + 24 > car.x - 24;
+
+    const overlapY =
+      player.y < car.y + 65 &&
+      player.y + 65 > car.y;
+
+    if (overlapX && overlapY) {
+      startCrash();
+      return;
+    }
+  }
+
+  roadOffset = (roadOffset + speed) % 60;
+  draw();
+}
 
   cars.forEach(car => car.y += speed);
   cars = cars.filter(car => car.y < 680);
@@ -262,8 +288,8 @@ function draw() {
   cars.forEach(car => drawCar(car.x, car.y, car.color));
 
   // Player is drawn separately during crash animation
-  if (player && !crashing) {
-    drawCar(player.x, player.y, "#00eaff");
+  if (player && !crashing && !crashed) {
+  drawCar(player.x, player.y, "#00eaff");
   }
 }
 
