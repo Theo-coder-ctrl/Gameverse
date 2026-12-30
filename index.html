@@ -1,381 +1,335 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GAMEVERSE | Play fun mini games anywhere</title>
   <link rel="icon" type="image/png" href="./gameverse-logo.png">
-<style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  background: #050713;
-  color: white;
-  font-family: Arial, sans-serif;
-  min-height: 100vh;
-}
-
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 25px 7%;
-  border-bottom: 1px solid #17233e;
-  box-shadow: 0 0 20px #0077ff33;
-}
-  
-.logo {
-  width: 220px;
-  height: auto;
-  display: block;
-  margin: 15px auto;
-  filter: drop-shadow(0 0 12px #00eaff);
-}
-
-.logo span {
-  color: #ff254f;
-}
-
-nav a {
-  color: white;
-  text-decoration: none;
-  margin-left: 25px;
-  transition: .3s;
-}
-
-nav a:hover {
-  color: #00aaff;
-}
-
-.hero {
-  text-align: center;
-  padding: 90px 20px 55px;
-  background:
-    radial-gradient(ellipse at 20% 50%, #003b8050, transparent 55%),
-    radial-gradient(ellipse at 80% 50%, #9c002d40, transparent 55%);
-}
-
-.hero h1 {
-  font-size: clamp(38px, 7vw, 70px);
-  font-weight: 900;
-  text-shadow: 0 0 20px #008cff;
-}
-
-.hero h1 span {
-  color: #ff244f;
-  text-shadow: 0 0 20px #ff003c;
-}
-
-.hero p {
-  color: #aab5d1;
-  margin: 18px 0 30px;
-}
-
-.search-box {
-  max-width: 550px;
-  margin: auto;
-  display: flex;
-  background: #10182c;
-  border: 1px solid #008cff;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 0 18px #008cff55;
-}
-
-.search-box input {
-  flex: 1;
-  padding: 17px;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: white;
-  font-size: 16px;
-  min-width: 0;
-}
-
-.search-box button {
-  background: #007bff;
-  border: none;
-  color: white;
-  padding: 0 24px;
-  cursor: pointer;
-  font-weight: bold;
-}
-
-.section {
-  padding: 35px 7%;
-}
-
-.section h2 {
-  margin-bottom: 25px;
-  font-size: 25px;
-  text-shadow: 0 0 10px #008cff;
-}
-
-.categories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 35px;
-}
-
-.category {
-  padding: 12px 20px;
-  background: #10182c;
-  border: 1px solid #263b60;
-  border-radius: 8px;
-  cursor: pointer;
-  color: white;
-}
-
-.category:hover,
-.category.active {
-  background: #073c70;
-  border-color: #00aaff;
-  box-shadow: 0 0 12px #008cff;
-}
-
-.games {
-  display: grid;
-  grid-template-columns:
-    repeat(auto-fit, minmax(220px, 1fr));
-  gap: 22px;
-}
-
-.game-card {
-  background: #10182c;
-  border: 1px solid #24334f;
-  border-radius: 12px;
-  overflow: hidden;
-  transition: .3s;
-}
-
-.game-card:hover {
-  transform: translateY(-6px);
-  border-color: #ff254f;
-  box-shadow: 0 0 20px #ff174955;
-}
-
-.game-image {
-  height: 145px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 65px;
-  background:
-    linear-gradient(135deg, #073c70, #350b35);
-}
-
-.game-card h3 {
-  padding: 15px 15px 5px;
-}
-
-.game-card p {
-  color: #9aaac5;
-  padding: 0 15px;
-  font-size: 13px;
-}
-
-.play-btn {
-  display: block;
-  margin: 15px;
-  padding: 12px;
-  background: #ff174f;
-  color: white;
-  text-align: center;
-  text-decoration: none;
-  border-radius: 7px;
-  font-weight: bold;
-  cursor: pointer;
-  border: none;
-  width: calc(100% - 30px);
-}
-
-.play-btn:hover {
-  background: #007bff;
-  box-shadow: 0 0 15px #008cff;
-}
-
-footer {
-  text-align: center;
-  padding: 30px;
-  margin-top: 50px;
-  color: #78849e;
-  border-top: 1px solid #17233e;
-}
-
-.no-results {
-  display: none;
-  color: #ff5274;
-  padding: 20px 0;
-}
-
-@media(max-width: 600px) {
-  header {
-    flex-direction: column;
-    gap: 20px;
-  }
-  nav a {
-    margin: 0 8px;
-  }
-}
-</style>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:#050713; color:#fff; font-family:Arial,sans-serif; min-height:100vh; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:16px 7%; border-bottom:1px solid #17233e; box-shadow:0 0 20px #0077ff33; }
+    .logo { width:190px; max-width:45vw; height:auto; display:block; filter:drop-shadow(0 0 12px #00eaff); }
+    .account-area { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+    .account-btn { padding:11px 17px; border:1px solid #078cff; border-radius:8px; color:#fff; background:#10182c; font-weight:bold; cursor:pointer; }
+    .account-btn.primary { background:#ff174f; border-color:#ff174f; }
+    .account-btn:hover { box-shadow:0 0 14px #008cff88; transform:translateY(-1px); }
+    #welcomeUser { color:#a9dfff; font-size:14px; }
+    .hero { text-align:center; padding:82px 20px 55px; background:radial-gradient(ellipse at 20% 50%,#003b8050,transparent 55%),radial-gradient(ellipse at 80% 50%,#9c002d40,transparent 55%); }
+    .hero h1 { font-size:clamp(38px,7vw,70px); font-weight:900; text-shadow:0 0 20px #008cff; }
+    .hero h1 span { color:#ff244f; text-shadow:0 0 20px #ff003c; }
+    .hero p { color:#aab5d1; margin:18px 0 30px; }
+    .search-box { max-width:550px; margin:auto; display:flex; background:#10182c; border:1px solid #008cff; border-radius:12px; overflow:hidden; box-shadow:0 0 18px #008cff55; }
+    .search-box input { flex:1; min-width:0; padding:17px; background:transparent; border:none; outline:none; color:#fff; font-size:16px; }
+    .search-box button { background:#007bff; border:none; color:#fff; padding:0 24px; cursor:pointer; font-weight:bold; }
+    .section { padding:35px 7%; }
+    .section h2 { margin-bottom:25px; font-size:25px; text-shadow:0 0 10px #008cff; }
+    .categories { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:35px; }
+    .category { padding:12px 20px; background:#10182c; border:1px solid #263b60; border-radius:8px; cursor:pointer; color:#fff; }
+    .category:hover,.category.active { background:#073c70; border-color:#00aaff; box-shadow:0 0 12px #008cff; }
+    .games { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:22px; }
+    .game-card { background:#10182c; border:1px solid #24334f; border-radius:12px; overflow:hidden; transition:.3s; }
+    .game-card:hover { transform:translateY(-6px); border-color:#ff254f; box-shadow:0 0 20px #ff174955; }
+    .game-image { height:145px; display:flex; align-items:center; justify-content:center; font-size:65px; background:linear-gradient(135deg,#073c70,#350b35); }
+    .game-card h3 { padding:15px 15px 5px; }
+    .game-card p { color:#9aaac5; padding:0 15px; font-size:13px; }
+    .play-btn { display:block; margin:15px; padding:12px; background:#ff174f; color:#fff; text-align:center; text-decoration:none; border-radius:7px; font-weight:bold; cursor:pointer; border:none; width:calc(100% - 30px); }
+    .play-btn:hover { background:#007bff; box-shadow:0 0 15px #008cff; }
+    footer { text-align:center; padding:30px; margin-top:50px; color:#78849e; border-top:1px solid #17233e; }
+    .no-results { display:none; color:#ff5274; padding:20px 0; }
+    .modal-backdrop { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; padding:20px; background:#02040bdc; }
+    .modal-backdrop.show { display:flex; }
+    .auth-panel { width:min(100%,430px); position:relative; padding:30px; background:#0c1428; border:1px solid #078cff; border-radius:16px; box-shadow:0 0 35px #007bff44; }
+    .auth-panel h2 { margin-bottom:8px; font-size:27px; text-shadow:0 0 12px #008cff; }
+    .auth-subtitle { color:#9aaac5; margin-bottom:22px; font-size:14px; }
+    .close-modal { position:absolute; top:12px; right:15px; border:0; background:none; color:#aab5d1; font-size:27px; cursor:pointer; }
+    .auth-tabs { display:flex; gap:8px; margin-bottom:18px; }
+    .auth-tab { flex:1; padding:10px; color:#c7d4ed; background:#101e38; border:1px solid #263b60; border-radius:8px; cursor:pointer; }
+    .auth-tab.active { color:#fff; background:#073c70; border-color:#00aaff; }
+    .auth-form { display:grid; gap:12px; }
+    .auth-form input { width:100%; padding:13px; color:#fff; background:#050b1b; border:1px solid #30466d; border-radius:8px; outline:none; }
+    .auth-form input:focus { border-color:#00aaff; box-shadow:0 0 10px #008cff44; }
+    .auth-submit { padding:13px; color:#fff; background:#ff174f; border:0; border-radius:8px; font-weight:bold; cursor:pointer; }
+    .auth-submit:disabled { opacity:.65; cursor:wait; }
+    .auth-message { min-height:18px; color:#ff9bb0; font-size:13px; line-height:1.4; }
+    .auth-message.success { color:#70e6a1; }
+    .small-link { border:0; background:none; color:#55baff; cursor:pointer; text-align:left; font-size:13px; }
+    @media(max-width:600px) { header { flex-direction:column; } .account-area { justify-content:center; } .hero { padding-top:55px; } .auth-panel { padding:25px 20px; } }
+  </style>
 </head>
 <body>
   <header>
     <img src="./gameverse-logo.png" alt="GAMEVERSE Logo" class="logo">
+    <div class="account-area">
+      <span id="welcomeUser"></span>
+      <button class="account-btn" id="loginOpenBtn" type="button">LOG IN</button>
+      <button class="account-btn primary" id="signupOpenBtn" type="button">SIGN UP</button>
+      <button class="account-btn" id="logoutBtn" type="button" hidden>LOG OUT</button>
+    </div>
   </header>
-</body>
-<section class="hero">
-  <h1>ENTER THE <span>GAMEVERSE</span></h1>
-  <p>One Arcade. Endless Adventures. Choose your game!</p>
 
-  <div class="search-box">
-    <input
-      type="text"
-      id="searchInput"
-      placeholder="Search for a game..."
-    >
-    <button onclick="searchGames()">SEARCH</button>
+  <section class="hero">
+    <h1>ENTER THE <span>GAMEVERSE</span></h1>
+    <p>One Arcade. Endless Adventures. Choose your game!</p>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search for a game..." aria-label="Search for a game">
+      <button id="searchButton" type="button">SEARCH</button>
+    </div>
+  </section>
+
+  <section class="section" id="categories">
+    <h2>⚡ GAME CATEGORIES</h2>
+    <div class="categories">
+      <button class="category active" data-category="all" type="button">All Games</button>
+      <button class="category" data-category="action" type="button">Action</button>
+      <button class="category" data-category="racing" type="button">Racing</button>
+      <button class="category" data-category="puzzle" type="button">Puzzle</button>
+      <button class="category" data-category="sports" type="button">Sports</button>
+      <button class="category" data-category="arcade" type="button">Arcade</button>
+    </div>
+  </section>
+
+  <section class="section" id="games">
+    <h2>🔥 POPULAR GAMES</h2>
+    <div class="games" id="gameList">
+      <div class="game-card" data-name="space adventure" data-category="action">
+        <div class="game-image">🚀</div><h3>Space Adventure</h3><p>Explore the galaxy!</p>
+        <button class="play-btn" onclick="location.href='space-invaders.html'">PLAY NOW</button>
+      </div>
+      <div class="game-card" data-name="neon car racing" data-category="racing">
+        <div class="game-image">🏎️</div><h3>NEON CAR RACING</h3><p>Dodge traffic and beat your high score!</p>
+        <button class="play-btn" onclick="location.href='car-racing.html'">PLAY NOW</button>
+      </div>
+      <div class="game-card" data-name="tic tac toe" data-category="puzzle">
+        <div class="game-image">❌⭕</div><h3>TIC-TAC-TOE</h3><p>Challenge a friend in this classic game!</p>
+        <button class="play-btn" onclick="location.href='tic-tac-toe.html'">PLAY NOW</button>
+      </div>
+      <div class="game-card" data-name="basketball shooter" data-category="sports">
+        <div class="game-image">🏀</div><h3>BASKETBALL SHOOTER</h3><p>Take your shots and beat the high score!</p>
+        <button class="play-btn" onclick="location.href='basketball.html'">PLAY NOW</button>
+      </div>
+      <div class="game-card" data-name="snake" data-category="arcade">
+        <div class="game-image">🐍</div><h3>NEON SNAKE</h3><p>Eat the food, grow longer and beat your high score!</p>
+        <button class="play-btn" onclick="location.href='snake.html'">PLAY NOW</button>
+      </div>
+      <div class="game-card" data-name="brick breaker" data-category="arcade">
+        <div class="game-image">🧱</div><h3>NEON BRICK BREAKER</h3><p>Destroy neon bricks and beat every level!</p>
+        <button class="play-btn" onclick="location.href='brick-breaker.html'">PLAY NOW</button>
+      </div>
+      <div class="game-card" data-name="memory match" data-category="puzzle">
+        <div class="game-image">🧠</div><h3>MEMORY MATCH</h3><p>Test your memory and match all the pairs!</p>
+        <button class="play-btn" onclick="location.href='memory-match.html'">PLAY NOW</button>
+      </div>
+      <div class="game-card" data-name="chess" data-category="puzzle">
+        <div class="game-image">♟️</div><h3>CHESS</h3><p>Fun competitive chess game to play with friends.</p>
+        <button class="play-btn" onclick="location.href='chess.html'">PLAY NOW</button>
+      </div>
+    </div>
+    <p class="no-results" id="noResults">No games found. Try another search!</p>
+  </section>
+
+  <footer>© 2026 GAMEVERSE | PLAY • EXPLORE • ENJOY</footer>
+
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-panel">
+      <button class="close-modal" id="closeModalBtn" type="button" aria-label="Close">&times;</button>
+      <h2 id="authTitle">Welcome back</h2>
+      <p class="auth-subtitle" id="authSubtitle">Log in to your GAMEVERSE account.</p>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="loginTab" type="button">LOG IN</button>
+        <button class="auth-tab" id="signupTab" type="button">SIGN UP</button>
+      </div>
+      <form class="auth-form" id="authForm">
+        <input id="usernameInput" type="text" placeholder="Choose a username" autocomplete="nickname" maxlength="24" hidden>
+        <input id="emailInput" type="email" placeholder="Email address" autocomplete="email" required>
+        <input id="passwordInput" type="password" placeholder="Password (at least 6 characters)" autocomplete="current-password" minlength="6" required>
+        <button class="auth-submit" id="authSubmitBtn" type="submit">LOG IN</button>
+        <button class="small-link" id="forgotPasswordBtn" type="button">Forgot password?</button>
+        <p class="auth-message" id="authMessage" aria-live="polite"></p>
+      </form>
+    </div>
   </div>
-</section>
 
-<section class="section" id="categories">
-  <h2>⚡ GAME CATEGORIES</h2>
+  <script>
+    const gameCards = [...document.querySelectorAll(".game-card")];
+    const searchInput = document.getElementById("searchInput");
+    const noResults = document.getElementById("noResults");
+    let selectedCategory = "all";
 
-  <div class="categories">
-    <button class="category active" onclick="filterGames('all', this)">All Games</button>
-    <button class="category" onclick="filterGames('action', this)">Action</button>
-    <button class="category" onclick="filterGames('racing', this)">Racing</button>
-    <button class="category" onclick="filterGames('puzzle', this)">Puzzle</button>
-    <button class="category" onclick="filterGames('sports', this)">Sports</button>
-    <button class="category" onclick="filterGames('arcade', this)">Arcade</button>
-  </div>
-</section>
+    function updateGames() {
+      const query = searchInput.value.trim().toLowerCase();
+      let found = 0;
+      gameCards.forEach(card => {
+        const matchesName = card.dataset.name.toLowerCase().includes(query);
+        const matchesCategory = selectedCategory === "all" || card.dataset.category === selectedCategory;
+        const visible = matchesName && matchesCategory;
+        card.style.display = visible ? "" : "none";
+        if (visible) found++;
+      });
+      noResults.style.display = found ? "none" : "block";
+    }
+    document.getElementById("searchButton").addEventListener("click", updateGames);
+    searchInput.addEventListener("input", updateGames);
+    document.querySelectorAll(".category").forEach(button => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".category").forEach(item => item.classList.remove("active"));
+        button.classList.add("active");
+        selectedCategory = button.dataset.category;
+        updateGames();
+      });
+    });
 
-<section class="section" id="games">
-  <h2>🔥 POPULAR GAMES</h2>
+    // Firebase Authentication (Email/Password)
+    // This web configuration is public client configuration, not a password or private key.
+    const firebaseConfig = {
+      apiKey: "AIzaSyAaI-SFYtZJWemPyaKByexP78rOYXnIPeM",
+      authDomain: "gameverse-e442f.firebaseapp.com",
+      projectId: "gameverse-e442f",
+      storageBucket: "gameverse-e442f.firebasestorage.app",
+      messagingSenderId: "317187459802",
+      appId: "1:317187459802:web:e987710db3ad3920e633e3",
+      measurementId: "G-2E18SH7B0E"
+    };
+  </script>
 
-  <div class="games" id="gameList">
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+      signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
-    <div class="game-card" data-name="space adventure" data-category="action">
-      <div class="game-image">🚀</div>
-      <h3>Space Adventure</h3>
-      <p>Explore the galaxy!</p>
-     <button class="play-btn" onclick="window.location.href='space-invaders.html'">
-      PLAY NOW
-     </button>
-    <div class="game-card" data-name="Neon Car Racing" data-category="Racing">
-      <div class="game-image">🏎️</div>
-      <h3>NEON CAR RACING</h3>
-      <p>Dodge traffic and beat your high score!</p>
-      <button class="play-btn" onclick="location.href='car-racing.html'">PLAY NOW</button>
-    </div>
+    const config = {
+      apiKey: "AIzaSyAaI-SFYtZJWemPyaKByexP78rOYXnIPeM",
+      authDomain: "gameverse-e442f.firebaseapp.com",
+      projectId: "gameverse-e442f",
+      storageBucket: "gameverse-e442f.firebasestorage.app",
+      messagingSenderId: "317187459802",
+      appId: "1:317187459802:web:e987710db3ad3920e633e3",
+      measurementId: "G-2E18SH7B0E"
+    };
+    const app = initializeApp(config);
+    const auth = getAuth(app);
 
-    <div class="game-card data-name="Tic Tac Toe" data-category="Puzzle">
-      <div class="game-image">❌⭕</div>
-      <h3>TIC-TAC-TOE</h3>
-      <p>Challenge a friend in this classic game!</p>
-      <button class="play-btn" onclick="location.href='tic-tac-toe.html'">PLAY NOW</button>
-    </div>
+    const modal = document.getElementById("authModal");
+    const form = document.getElementById("authForm");
+    const title = document.getElementById("authTitle");
+    const subtitle = document.getElementById("authSubtitle");
+    const usernameInput = document.getElementById("usernameInput");
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const submitBtn = document.getElementById("authSubmitBtn");
+    const message = document.getElementById("authMessage");
+    const loginTab = document.getElementById("loginTab");
+    const signupTab = document.getElementById("signupTab");
+    const forgotBtn = document.getElementById("forgotPasswordBtn");
+    const loginOpenBtn = document.getElementById("loginOpenBtn");
+    const signupOpenBtn = document.getElementById("signupOpenBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const welcomeUser = document.getElementById("welcomeUser");
+    let mode = "login";
 
-    <div class="game-card" data-name="Basketball Shooter" data-category="Sports">
-      <div class="game-image">🏀</div>
-      <h3>BASKETBALL SHOOTER</h3>
-      <p>Take your shots and beat the high score!</p>
-      <button class="play-btn" onclick="location.href='basketball.html'">PLAY NOW</button>
-    </div>
+    function showMessage(text, success = false) {
+      message.textContent = text;
+      message.classList.toggle("success", success);
+    }
+    function setMode(nextMode) {
+      mode = nextMode;
+      const signingUp = mode === "signup";
+      title.textContent = signingUp ? "Create your account" : "Welcome back";
+      subtitle.textContent = signingUp ? "Join the GAMEVERSE community." : "Log in to your GAMEVERSE account.";
+      usernameInput.hidden = !signingUp;
+      usernameInput.required = signingUp;
+      passwordInput.autocomplete = signingUp ? "new-password" : "current-password";
+      submitBtn.textContent = signingUp ? "CREATE ACCOUNT" : "LOG IN";
+      forgotBtn.hidden = signingUp;
+      loginTab.classList.toggle("active", !signingUp);
+      signupTab.classList.toggle("active", signingUp);
+      showMessage("");
+    }
+    function openModal(nextMode) {
+      setMode(nextMode);
+      modal.classList.add("show");
+      showMessage("");
+    }
+    function closeModal() {
+      modal.classList.remove("show");
+      form.reset();
+      showMessage("");
+      setMode("login");
+    }
+    loginOpenBtn.addEventListener("click", () => openModal("login"));
+    signupOpenBtn.addEventListener("click", () => openModal("signup"));
+    loginTab.addEventListener("click", () => setMode("login"));
+    signupTab.addEventListener("click", () => setMode("signup"));
+    document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+    modal.addEventListener("click", event => { if (event.target === modal) closeModal(); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape") closeModal(); });
 
-    <div class="game-card" data-name="Snake" data-category="Arcade">
-     <div class="game-image">🐍</div>
-     <h3>NEON SNAKE</h3>
-     <p>Eat the food, grow longer and beat your high score!</p>
-     <button class="play-btn" onclick="location.href='snake.html'">PLAY NOW</button>
-    </div>
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      submitBtn.disabled = true;
+      showMessage(mode === "signup" ? "Creating your account..." : "Logging in...");
+      try {
+        if (mode === "signup") {
+          const username = usernameInput.value.trim();
+          if (username.length < 2) throw new Error("Please choose a username with at least 2 characters.");
+          const credential = await createUserWithEmailAndPassword(auth, email, password);
+          await updateProfile(credential.user, { displayName: username });
+          showMessage("Account created! Welcome to GAMEVERSE.", true);
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+          showMessage("Login successful. Welcome back!", true);
+        }
+        setTimeout(closeModal, 900);
+      } catch (error) {
+        const friendly = {
+          "auth/email-already-in-use": "That email already has an account. Try logging in.",
+          "auth/invalid-email": "Please enter a valid email address.",
+          "auth/weak-password": "Choose a stronger password with at least 6 characters.",
+          "auth/user-not-found": "No account was found with that email. You can sign up.",
+          "auth/wrong-password": "That password doesn't match. Please try again.",
+          "auth/invalid-credential": "Email or password is incorrect. Please try again.",
+          "auth/too-many-requests": "Too many attempts. Please wait a little and try again.",
+          "auth/network-request-failed": "Network error. Check your internet connection."
+        };
+        showMessage(friendly[error.code] || error.message || "Something went wrong. Please try again.");
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
 
-    <div class="game-card" data-name="Brick Breaker" data-category="Arcade">
-      <div class="game-image">🧱</div>
-      <h3>NEON BRICK BREAKER</h3>
-      <p>Destroy neon bricks and beat every level!</p>
-      <button class="play-btn" onclick="location.href='brick-breaker.html'">PLAY NOW</button>
-    </div>
+    forgotBtn.addEventListener("click", async () => {
+      const email = emailInput.value.trim();
+      if (!email) { showMessage("Enter your email address first."); return; }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showMessage("Password reset email sent. Check your inbox.", true);
+      } catch (error) {
+        showMessage(error.code === "auth/user-not-found" ? "No account was found with that email." : "Could not send the reset email. Check the address and try again.");
+      }
+    });
 
-    <div class="game-card" data-name="Memory Match" data-category="Puzzle">
-      <div class="game-image">🧠</div>
-      <h3>MEMORY MATCH</h3>
-      <p>Test your memory and match all the pairs!</p>
-      <button class="play-btn" onclick="location.href='memory-match.html'">PLAY NOW</button>
-    </div>
+    logoutBtn.addEventListener("click", async () => {
+      try { await signOut(auth); }
+      catch { alert("Could not log out. Please try again."); }
+    });
 
-      <div class="game-card" data-name="Chess" data-category="Puzzle">
-      <div class="game-image">♟️</div>
-      <h3>Chess</h3>
-      <p>Fun competitive chess game to play with friends</p>
-      <button class="play-btn" onclick="location.href='chess.html'">PLAY NOW</button>
-    </div>
-
-  <p class="no-results" id="noResults">No games found. Try another search!</p>
-</section>
-
-<footer>
-  © 2026 GAMEVERSE | PLAY • EXPLORE • ENJOY
-</footer>
-
-<script>
-function searchGames() {
-  const search = document
-    .getElementById("searchInput")
-    .value.toLowerCase();
-
-  let found = 0;
-
-  document.querySelectorAll(".game-card").forEach(card => {
-    const name = card.dataset.name;
-    const show = name.includes(search);
-
-    card.style.display = show ? "block" : "none";
-    if (show) found++;
-  });
-
-  document.getElementById("noResults").style.display =
-    found === 0 ? "block" : "none";
-}
-
-document.getElementById("searchInput").addEventListener(
-  "input", searchGames
-);
-
-function filterGames(category, button) {
-  document.querySelectorAll(".category").forEach(btn => {
-    btn.classList.remove("active");
-  });
-
-  button.classList.add("active");
-
-  let found = 0;
-
-  document.querySelectorAll(".game-card").forEach(card => {
-    const show = category === "all" ||
-      card.dataset.category === category;
-
-    card.style.display = show ? "block" : "none";
-    if (show) found++;
-  });
-
-  document.getElementById("noResults").style.display =
-    found === 0 ? "block" : "none";
-
-  document.getElementById("searchInput").value = "";
-}
-
-function playGame(name) {
-  alert(name + " is coming soon! Add a game to play here.");
-}
-</script>
-
+    onAuthStateChanged(auth, user => {
+      if (user) {
+        welcomeUser.textContent = `Hi, ${user.displayName || user.email.split("@")[0]}!`;
+        loginOpenBtn.hidden = true;
+        signupOpenBtn.hidden = true;
+        logoutBtn.hidden = false;
+      } else {
+        welcomeUser.textContent = "";
+        loginOpenBtn.hidden = false;
+        signupOpenBtn.hidden = false;
+        logoutBtn.hidden = true;
+      }
+    });
+  </script>
 </body>
 </html>
