@@ -72,6 +72,10 @@ function render(){
  }else movesEl.textContent='Moves will appear here.';
 }
 function tapSquare(sq){
+ // A finished game cannot accept any more moves. In chess the king is
+ // never captured: check gives the player a chance to escape, and
+ // checkmate ends the game when no legal escape exists.
+ if(game.game_over()) return;
  if(selected){
   const move=game.move({from:selected,to:sq,promotion:'q'});
   if(move){selected=null;legalTargets=[];render();return;}
@@ -84,11 +88,29 @@ function tapSquare(sq){
  render();
 }
 function updateStatus(){
- let msg=(game.turn()==='w'?'White':'Black')+' to move';
- if(game.in_checkmate())msg='Checkmate! '+(game.turn()==='w'?'Black':'White')+' wins.';
- else if(game.in_draw())msg='Draw!';
- else if(game.in_check())msg+=' — CHECK!';
- statusEl.textContent=msg;
+ const sideToMove = game.turn()==='w' ? 'White' : 'Black';
+ let msg = sideToMove + ' to move';
+ if(game.in_checkmate()) {
+  msg = '♚ CHECKMATE! ' + (game.turn()==='w'?'Black':'White') + ' wins!';
+  statusEl.style.borderColor = '#ff3158';
+  statusEl.style.color = '#ff6b86';
+ } else if(game.in_stalemate()) {
+  msg = 'DRAW — Stalemate. No legal moves.';
+  statusEl.style.borderColor = '#ff3158';
+  statusEl.style.color = '#fff';
+ } else if(game.in_draw()) {
+  msg = 'DRAW — The game has ended.';
+  statusEl.style.borderColor = '#ff3158';
+  statusEl.style.color = '#fff';
+ } else if(game.in_check()) {
+  msg += ' — ⚠ CHECK! Protect your king!';
+  statusEl.style.borderColor = '#ff3158';
+  statusEl.style.color = '#ff6b86';
+ } else {
+  statusEl.style.borderColor = '#00eaff';
+  statusEl.style.color = '#fff';
+ }
+ statusEl.textContent = msg;
 }
 document.getElementById('undo').onclick=()=>{game.undo();selected=null;legalTargets=[];render();};
 document.getElementById('restart').onclick=()=>{game.reset();selected=null;legalTargets=[];render();};
