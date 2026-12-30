@@ -508,12 +508,46 @@
       try {
         const existing = await getDocs(query(collection(db,"friendRequests"), where("from","==",currentUser.uid), where("to","==",toUid), where("status","==","pending")));
         if (!existing.empty) { button.textContent="REQUEST SENT"; return; }
-        const friendshipId = [currentUser.uid,toUid].sort().join("_");
-        const friendship = await getDoc(doc(db,"friendships",friendshipId));
-        if (friendship.exists()) { button.textContent="ALREADY FRIENDS"; return; }
-        await addDoc(collection(db,"friendRequests"), {from:currentUser.uid,to:toUid,status:"pending",createdAt:serverTimestamp()});
+        // Do not getDoc() a friendship document that may not exist:
+        // Firestore rules cannot authorize reading a missing document through
+        // a participants-based rule. Query only friendships involving this user.
+        const myFriendships = await getDocs(query(
+          collection(db,"friendships"),
+          where("participants","array-contains",currentUser.uid)
+        ));
+        const alreadyFriends = myFriendships.docs.some(item =>
+          (item.data().participants || []).includes(toUid)
+        );
+        if (alreadyFriends) { button.textContent="ALREADY FRIENDS"; return; }
+
+        // Also avoid sending a duplicate request if the other player already
+        // sent one that is waiting for this user to accept.
+        const incoming = await getDocs(query(
+          collection(db,"friendRequests"),
+          where("from","==",toUid),
+          where("to","==",currentUser.uid),
+          where("status","==","pending")
+        ));
+        if (!incoming.empty) {
+          button.textContent="THEY REQUESTED YOU";
+          return;
+        }
+        await addDoc(collection(db,"friendRequests"), {
+          from:currentUser.uid,
+          to:toUid,
+          status:"pending",
+          createdAt:serverTimestamp()
+        });
         button.textContent="REQUEST SENT";
-      } catch(err) { button.disabled=false; button.textContent="TRY AGAIN"; console.error(err); }
+      } catch(err) {
+        button.disabled=false;
+        button.textContent="TRY AGAIN";
+        console.error("Friend request failed:", err);
+        const status = document.getElementById("searchStatus");
+        status.textContent = err.code === "permission-denied"
+          ? "Firebase denied this request. Check that the latest Firestore rules were published."
+          : `Could not send request (${err.code || "unknown error"}). Check your connection and try again.`;
+      }
     }
 
     function listenToRequests() {
