@@ -5,50 +5,85 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GAMEVERSE - Neon Racing</title>
+
 <style>
 * { box-sizing: border-box; }
+
 body {
-  background:#050816; color:white; text-align:center;
-  font-family:Arial,sans-serif; padding:15px;
+  background:#050816;
+  color:white;
+  text-align:center;
+  font-family:Arial,sans-serif;
+  padding:15px;
 }
-h1 { color:#00eaff; text-shadow:0 0 15px #00eaff; }
+
+h1 {
+  color:#00eaff;
+  text-shadow:0 0 15px #00eaff;
+}
+
 button {
-  background:transparent; color:#00eaff;
-  border:2px solid #00eaff; border-radius:8px;
-  padding:11px 17px; margin:6px; cursor:pointer;
+  background:transparent;
+  color:#00eaff;
+  border:2px solid #00eaff;
+  border-radius:8px;
+  padding:11px 17px;
+  margin:6px;
+  cursor:pointer;
   font-weight:bold;
 }
-button:hover { background:#00eaff; color:#050816; }
+
+button:hover {
+  background:#00eaff;
+  color:#050816;
+}
+
 canvas {
-  display:block; width:min(95vw,400px); height:auto;
-  margin:15px auto; border:2px solid #00eaff;
+  display:block;
+  width:min(95vw,400px);
+  height:auto;
+  margin:15px auto;
+  border:2px solid #00eaff;
   box-shadow:0 0 20px #0077ff66;
   background:#101827;
 }
-.stats { font-size:19px; color:#00eaff; }
-#message { color:#ff365d; min-height:22px; }
+
+.stats {
+  font-size:19px;
+  color:#00eaff;
+}
+
+#message {
+  color:#ff365d;
+  min-height:22px;
+}
 </style>
 </head>
+
 <body>
 
 <h1>🏎️ NEON RACING</h1>
-<button onclick="location.href='index.html'">← BACK TO GAMEVERSE</button>
+
+<button onclick="location.href='index.html'">
+← BACK TO GAMEVERSE
+</button>
 
 <div class="stats">
-  Score: <span id="score">0</span> |
-  Best: <span id="best">0</span>
+Score: <span id="score">0</span> |
+Best: <span id="best">0</span>
 </div>
 
 <canvas id="game" width="400" height="600"></canvas>
 
 <p id="message">Press START to race!</p>
+
 <button onclick="startGame()">START / RESTART</button>
 
 <p>Use ← and → arrow keys or A and D to steer.</p>
 
 <div>
-  <button onclick="steer(-1)">◀ LEFT</button>
-  <button onclick="steer(1)">RIGHT ▶</button>
+<button onclick="steer(-1)">◀ LEFT</button>
+<button onclick="steer(1)">RIGHT ▶</button>
 </div>
 
 <script>
@@ -57,85 +92,118 @@ const ctx = canvas.getContext("2d");
 
 let player, cars, score, speed, playing, timer;
 let roadOffset = 0;
+
 let crashing = false;
 let crashed = false;
 let crashAnimation = null;
 let crashStart = 0;
-let crashStart = 0;
 
 let best = Number(localStorage.getItem("racingBest")) || 0;
+
 document.getElementById("best").textContent = best;
 
 const lanes = [75, 200, 325];
 
+// START GAME
 function startGame() {
   clearInterval(timer);
-  crashed = false;
 
-  if (crashAnimation) {
+  if (crashAnimation !== null) {
     cancelAnimationFrame(crashAnimation);
     crashAnimation = null;
   }
 
-  player = { x: 200, y: 500, lane: 1 };
+  player = {
+    x: 200,
+    y: 500,
+    lane: 1
+  };
+
   cars = [];
   score = 0;
   speed = 9;
   playing = true;
   crashing = false;
+  crashed = false;
 
   document.getElementById("score").textContent = 0;
   document.getElementById("message").textContent = "GO!";
 
   draw();
+
   timer = setInterval(update, 20);
 }
 
+// STEERING
 function steer(dir) {
-  if (!playing || crashing) return;
+  if (!playing || crashing || crashed) return;
 
-  player.lane = Math.max(0, Math.min(2, player.lane + dir));
+  player.lane = Math.max(
+    0,
+    Math.min(2, player.lane + dir)
+  );
+
   player.x = lanes[player.lane];
 }
 
 document.addEventListener("keydown", e => {
-  if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
+  if (
+    e.key === "ArrowLeft" ||
+    e.key.toLowerCase() === "a"
+  ) {
     e.preventDefault();
     steer(-1);
   }
 
-  if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
+  if (
+    e.key === "ArrowRight" ||
+    e.key.toLowerCase() === "d"
+  ) {
     e.preventDefault();
     steer(1);
   }
 });
 
+// GAME UPDATE
 function update() {
+  if (!playing || crashing || crashed) return;
+
   score++;
+
   speed = 9 + Math.min(15, score / 100);
 
   document.getElementById("score").textContent = score;
 
-  // Always leave at least TWO lanes clear
-// Only one traffic car can be on the road at a time
-if (cars.length === 0 && Math.random() < 0.035) {
-  const lane = Math.floor(Math.random() * 3);
+  // TRAFFIC SPAWNING
+  // Only ONE traffic car at a time.
+  // This guarantees two clear lanes.
 
-  cars.push({
-    lane: lane,
-    x: lanes[lane],
-    y: -70,
-    color: Math.random() < 0.5 ? "#ff315b" : "#b34dff"
-  });
-}
-    }
+  if (
+    cars.length === 0 &&
+    Math.random() < 0.035
+  ) {
+    const lane = Math.floor(Math.random() * 3);
+
+    cars.push({
+      lane: lane,
+      x: lanes[lane],
+      y: -70,
+      color: Math.random() < 0.5
+        ? "#ff315b"
+        : "#b34dff"
+    });
   }
 
-  cars.forEach(car => car.y += speed);
+  // MOVE TRAFFIC
+  cars.forEach(car => {
+    car.y += speed;
+  });
+
   cars = cars.filter(car => car.y < 680);
 
-  // Improved rectangle collision detection
+  // COLLISION DETECTION
   for (const car of cars) {
+
     const overlapX =
       player.x - 24 < car.x + 24 &&
       player.x + 24 > car.x - 24;
@@ -151,35 +219,19 @@ if (cars.length === 0 && Math.random() < 0.035) {
   }
 
   roadOffset = (roadOffset + speed) % 60;
-  draw();
-}
 
-  cars.forEach(car => car.y += speed);
-  cars = cars.filter(car => car.y < 680);
-
-  // COLLISION DETECTION
-  for (const car of cars) {
-    const touching =
-      Math.abs(car.x - player.x) < 48 &&
-      car.y + 65 > player.y &&
-      car.y < player.y + 65;
-
-    if (touching) {
-      startCrash();
-      return;
-    }
-  }
-
-  roadOffset = (roadOffset + speed) % 60;
   draw();
 }
 
 // START CRASH
 function startCrash() {
+  if (crashing || crashed) return;
+
   clearInterval(timer);
 
   playing = false;
   crashing = true;
+
   crashStart = performance.now();
 
   document.getElementById("message").textContent =
@@ -188,26 +240,29 @@ function startCrash() {
   animateCrash();
 }
 
-// MARIO-STYLE FALL ANIMATION
+// MARIO-STYLE CRASH ANIMATION
 function animateCrash() {
+
   const elapsed = performance.now() - crashStart;
-  const progress = Math.min(elapsed / 1100, 1);
+
+  const progress = Math.min(elapsed / 1600, 1);
 
   draw();
 
-  // Flip the car and make it fall
-  ctx.save();
+  // Car falls down
+  const fallY = player.y + progress * 350;
 
-  const fallY = player.y + progress * 260;
+  // Car spins
   const angle = progress * Math.PI * 2.5;
 
-  // Gradually darken the car
-  const darkness = Math.round(0 + progress * 85);
-  const red = Math.max(0, 0 - darkness);
-  const green = Math.max(0, 234 - darkness * 2.5);
-  const blue = Math.max(0, 255 - darkness * 2.5);
+  // Gradually darken cyan car
+  const r = Math.round(progress * 20);
+  const g = Math.round(234 - progress * 204);
+  const b = Math.round(255 - progress * 215);
 
-  const darkColor = `rgb(${red},${green},${blue})`;
+  const darkColor = `rgb(${r},${g},${b})`;
+
+  ctx.save();
 
   ctx.translate(player.x, fallY + 32);
   ctx.rotate(angle);
@@ -216,8 +271,10 @@ function animateCrash() {
   ctx.shadowColor = darkColor;
   ctx.shadowBlur = 15 * (1 - progress);
 
+  // Car body
   ctx.fillRect(-24, -32, 48, 65);
 
+  // Windows
   ctx.fillStyle = "#101827";
   ctx.fillRect(-16, -22, 32, 15);
   ctx.fillRect(-16, 7, 32, 12);
@@ -225,20 +282,28 @@ function animateCrash() {
   ctx.restore();
 
   if (progress < 1) {
+
     crashAnimation = requestAnimationFrame(animateCrash);
+
   } else {
+
     crashAnimation = null;
     finishGame();
+
   }
 }
 
-// FINISH GAME AFTER CRASH
+// GAME OVER
 function finishGame() {
+
   crashing = false;
+  crashed = true;
 
   if (score > best) {
     best = score;
+
     localStorage.setItem("racingBest", best);
+
     document.getElementById("best").textContent = best;
   }
 
@@ -248,54 +313,71 @@ function finishGame() {
   draw();
 }
 
+// DRAW CAR
 function drawCar(x, y, color) {
+
   ctx.fillStyle = color;
   ctx.shadowColor = color;
   ctx.shadowBlur = 15;
+
   ctx.fillRect(x - 24, y, 48, 65);
 
   ctx.fillStyle = "#101827";
+
   ctx.fillRect(x - 16, y + 10, 32, 15);
   ctx.fillRect(x - 16, y + 39, 32, 12);
 
   ctx.shadowBlur = 0;
 }
 
+// DRAW GAME
 function draw() {
+
   ctx.clearRect(0, 0, 400, 600);
 
+  // Road
   ctx.fillStyle = "#101827";
   ctx.fillRect(25, 0, 350, 600);
 
   // Road edges
   ctx.fillStyle = "#00eaff";
+
   ctx.fillRect(22, 0, 3, 600);
   ctx.fillRect(375, 0, 3, 600);
 
   // Lane markings
   ctx.strokeStyle = "#66738b";
   ctx.lineWidth = 3;
+
   ctx.setLineDash([30, 30]);
   ctx.lineDashOffset = -roadOffset;
 
   ctx.beginPath();
+
   ctx.moveTo(137, 0);
   ctx.lineTo(137, 600);
+
   ctx.moveTo(263, 0);
   ctx.lineTo(263, 600);
+
   ctx.stroke();
+
   ctx.setLineDash([]);
 
   // Traffic
-  cars.forEach(car => drawCar(car.x, car.y, car.color));
+  cars.forEach(car => {
+    drawCar(car.x, car.y, car.color);
+  });
 
-  // Player is drawn separately during crash animation
+  // Player
   if (player && !crashing && !crashed) {
-  drawCar(player.x, player.y, "#00eaff");
+    drawCar(player.x, player.y, "#00eaff");
   }
 }
 
 draw();
+
 </script>
+
 </body>
 </html>
