@@ -15,6 +15,15 @@
     .account-btn.primary { background:#ff174f; border-color:#ff174f; }
     .account-btn:hover { box-shadow:0 0 14px #008cff88; transform:translateY(-1px); }
     #welcomeUser { color:#a9dfff; font-size:14px; }
+    .profile-avatar { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; border-radius:50%; border:2px solid #00baff; background:linear-gradient(135deg,#073c70,#4a103d); color:#fff; font-size:22px; cursor:pointer; box-shadow:0 0 13px #008cff88; }
+    .profile-avatar:hover { border-color:#ff315d; box-shadow:0 0 15px #ff174f88; }
+    .avatar-picker { display:none; position:absolute; top:76px; right:7%; z-index:15; width:min(290px,86vw); padding:16px; border:1px solid #078cff; border-radius:13px; background:#0c1428; box-shadow:0 0 25px #007bff55; }
+    .avatar-picker.show { display:block; }
+    .avatar-picker h3 { font-size:15px; margin-bottom:12px; }
+    .avatar-options { display:grid; grid-template-columns:repeat(5,1fr); gap:9px; }
+    .avatar-option { min-height:42px; border:1px solid #263b60; border-radius:9px; background:#101e38; font-size:23px; cursor:pointer; }
+    .avatar-option:hover,.avatar-option.selected { border-color:#00baff; background:#073c70; box-shadow:0 0 10px #008cff66; }
+    .avatar-note { color:#899bb9; font-size:11px; margin-top:12px; line-height:1.4; }
     .hero { text-align:center; padding:82px 20px 55px; background:radial-gradient(ellipse at 20% 50%,#003b8050,transparent 55%),radial-gradient(ellipse at 80% 50%,#9c002d40,transparent 55%); }
     .hero h1 { font-size:clamp(38px,7vw,70px); font-weight:900; text-shadow:0 0 20px #008cff; }
     .hero h1 span { color:#ff244f; text-shadow:0 0 20px #ff003c; }
@@ -62,11 +71,28 @@
     <img src="./gameverse-logo.png" alt="GAMEVERSE Logo" class="logo">
     <div class="account-area">
       <span id="welcomeUser"></span>
+      <button class="profile-avatar" id="profileAvatarBtn" type="button" aria-label="Choose profile avatar" title="Choose profile avatar" hidden>🎮</button>
       <button class="account-btn" id="loginOpenBtn" type="button">LOG IN</button>
       <button class="account-btn primary" id="signupOpenBtn" type="button">SIGN UP</button>
       <button class="account-btn" id="logoutBtn" type="button" hidden>LOG OUT</button>
     </div>
   </header>
+  <div class="avatar-picker" id="avatarPicker" aria-label="Choose your avatar">
+    <h3>CHOOSE YOUR PLAYER AVATAR</h3>
+    <div class="avatar-options" id="avatarOptions">
+      <button class="avatar-option" type="button" data-avatar="🎮">🎮</button>
+      <button class="avatar-option" type="button" data-avatar="😎">😎</button>
+      <button class="avatar-option" type="button" data-avatar="🦊">🦊</button>
+      <button class="avatar-option" type="button" data-avatar="🐉">🐉</button>
+      <button class="avatar-option" type="button" data-avatar="👾">👾</button>
+      <button class="avatar-option" type="button" data-avatar="🤖">🤖</button>
+      <button class="avatar-option" type="button" data-avatar="🐼">🐼</button>
+      <button class="avatar-option" type="button" data-avatar="🦁">🦁</button>
+      <button class="avatar-option" type="button" data-avatar="🐯">🐯</button>
+      <button class="avatar-option" type="button" data-avatar="⭐">⭐</button>
+    </div>
+    <p class="avatar-note">Your avatar is saved for this account on this browser.</p>
+  </div>
 
   <section class="hero">
     <h1>ENTER THE <span>GAMEVERSE</span></h1>
@@ -227,7 +253,35 @@
     const signupOpenBtn = document.getElementById("signupOpenBtn");
     const logoutBtn = document.getElementById("logoutBtn");
     const welcomeUser = document.getElementById("welcomeUser");
+    const profileAvatarBtn = document.getElementById("profileAvatarBtn");
+    const avatarPicker = document.getElementById("avatarPicker");
+    const avatarOptions = document.getElementById("avatarOptions");
+    let currentUser = null;
     let mode = "login";
+    const defaultAvatar = "🎮";
+
+    function avatarStorageKey(user) { return `gameverse-avatar-${user.uid}`; }
+    function getSavedAvatar(user) { return localStorage.getItem(avatarStorageKey(user)) || defaultAvatar; }
+    function renderAvatar(user) {
+      const avatar = getSavedAvatar(user);
+      profileAvatarBtn.textContent = avatar;
+      profileAvatarBtn.title = `Your avatar: ${avatar}. Click to change.`;
+      avatarOptions.querySelectorAll(".avatar-option").forEach(option => {
+        option.classList.toggle("selected", option.dataset.avatar === avatar);
+      });
+    }
+
+    profileAvatarBtn.addEventListener("click", () => avatarPicker.classList.toggle("show"));
+    avatarOptions.addEventListener("click", event => {
+      const option = event.target.closest(".avatar-option");
+      if (!option || !currentUser) return;
+      localStorage.setItem(avatarStorageKey(currentUser), option.dataset.avatar);
+      renderAvatar(currentUser);
+      avatarPicker.classList.remove("show");
+    });
+    document.addEventListener("click", event => {
+      if (!avatarPicker.contains(event.target) && event.target !== profileAvatarBtn) avatarPicker.classList.remove("show");
+    });
 
     function showMessage(text, success = false) {
       message.textContent = text;
@@ -318,13 +372,18 @@
     });
 
     onAuthStateChanged(auth, user => {
+      currentUser = user;
       if (user) {
         welcomeUser.textContent = `Hi, ${user.displayName || user.email.split("@")[0]}!`;
+        renderAvatar(user);
+        profileAvatarBtn.hidden = false;
         loginOpenBtn.hidden = true;
         signupOpenBtn.hidden = true;
         logoutBtn.hidden = false;
       } else {
         welcomeUser.textContent = "";
+        profileAvatarBtn.hidden = true;
+        avatarPicker.classList.remove("show");
         loginOpenBtn.hidden = false;
         signupOpenBtn.hidden = false;
         logoutBtn.hidden = true;
