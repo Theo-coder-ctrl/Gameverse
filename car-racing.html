@@ -10,52 +10,53 @@
 * { box-sizing: border-box; }
 
 body {
-  background:#050816;
-  color:white;
-  text-align:center;
-  font-family:Arial,sans-serif;
-  padding:15px;
+  background: #050816;
+  color: white;
+  text-align: center;
+  font-family: Arial, sans-serif;
+  padding: 15px;
 }
 
 h1 {
-  color:#00eaff;
-  text-shadow:0 0 15px #00eaff;
+  color: #00eaff;
+  text-shadow: 0 0 15px #00eaff;
 }
 
 button {
-  background:transparent;
-  color:#00eaff;
-  border:2px solid #00eaff;
-  border-radius:8px;
-  padding:11px 17px;
-  margin:6px;
-  cursor:pointer;
-  font-weight:bold;
+  background: transparent;
+  color: #00eaff;
+  border: 2px solid #00eaff;
+  border-radius: 8px;
+  padding: 11px 17px;
+  margin: 6px;
+  cursor: pointer;
+  font-weight: bold;
 }
 
 button:hover {
-  background:#00eaff;
-  color:#050816;
+  background: #00eaff;
+  color: #050816;
 }
 
 canvas {
-  display:block;
-  width:min(95vw,400px);
-  height:auto;
-  margin:15px auto;
-  border:2px solid #00eaff;
-  box-shadow:0 0 20px #0077ff66;
-  background:#101827;
+  display: block;
+  width: min(95vw, 400px);
+  height: auto;
+  margin: 15px auto;
+  border: 2px solid #00eaff;
+  box-shadow: 0 0 20px #0077ff66;
+  background: #101827;
+  touch-action: manipulation;
 }
 
 .stats {
-  font-size:19px;
-  color:#00eaff;
+  font-size: 19px;
+  color: #00eaff;
 }
 
 #message {
-  color:#ff365d;
-  min-height:22px;
+  color: #ff365d;
+  min-height: 22px;
 }
 </style>
 </head>
@@ -79,7 +80,7 @@ Best: <span id="best">0</span>
 
 <button onclick="startGame()">START / RESTART</button>
 
-<p>Use ← and → arrow keys or A and D to steer.</p>
+<p>Use LEFT and RIGHT arrows or A and D.</p>
 
 <div>
 <button onclick="steer(-1)">◀ LEFT</button>
@@ -90,27 +91,36 @@ Best: <span id="best">0</span>
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
-let player, cars, score, speed, playing, timer;
+const lanes = [75, 200, 325];
+
+let player;
+let cars = [];
+
+let score = 0;
+let speed = 5;
+let best = 0;
+
+let state = "ready";
 let roadOffset = 0;
 
-let crashing = false;
-let crashed = false;
-let crashAnimation = null;
-let crashStart = 0;
+let lastTime = 0;
+let spawnTimer = 0;
+let crashTime = 0;
+let animationId = null;
 
-let best = Number(localStorage.getItem("racingBest")) || 0;
+try {
+  best = Number(localStorage.getItem("racingBest")) || 0;
+} catch (e) {
+  best = 0;
+}
 
 document.getElementById("best").textContent = best;
 
-const lanes = [75, 200, 325];
-
 // START GAME
 function startGame() {
-  clearInterval(timer);
 
-  if (crashAnimation !== null) {
-    cancelAnimationFrame(crashAnimation);
-    crashAnimation = null;
+  if (animationId !== null) {
+    cancelAnimationFrame(animationId);
   }
 
   player = {
@@ -121,32 +131,36 @@ function startGame() {
 
   cars = [];
   score = 0;
-  speed = 9;
-  playing = true;
-  crashing = false;
-  crashed = false;
+  speed = 5;
+  roadOffset = 0;
+  spawnTimer = 0;
 
-  document.getElementById("score").textContent = 0;
+  state = "playing";
+
+  document.getElementById("score").textContent = "0";
   document.getElementById("message").textContent = "GO!";
 
-  draw();
+  lastTime = performance.now();
 
-  timer = setInterval(update, 20);
+  animationId = requestAnimationFrame(gameLoop);
 }
 
 // STEERING
-function steer(dir) {
-  if (!playing || crashing || crashed) return;
+function steer(direction) {
+
+  if (state !== "playing") return;
 
   player.lane = Math.max(
     0,
-    Math.min(2, player.lane + dir)
+    Math.min(2, player.lane + direction)
   );
 
   player.x = lanes[player.lane];
 }
 
-document.addEventListener("keydown", e => {
+// KEYBOARD
+document.addEventListener("keydown", function(e) {
+
   if (
     e.key === "ArrowLeft" ||
     e.key.toLowerCase() === "a"
@@ -162,190 +176,214 @@ document.addEventListener("keydown", e => {
     e.preventDefault();
     steer(1);
   }
+
 });
 
-// GAME UPDATE
-function update() {
-  if (!playing || crashing || crashed) return;
+// MAIN GAME LOOP
+function gameLoop(now) {
+
+  const dt = Math.min((now - lastTime) / 20, 2);
+  lastTime = now;
+
+  if (state === "playing") {
+
+    updateGame(dt);
+
+  } else if (state === "crashing") {
+
+    updateCrash(now);
+
+  }
+
+  draw();
+
+  if (state === "playing" || state === "crashing") {
+    animationId = requestAnimationFrame(gameLoop);
+  } else {
+    animationId = null;
+  }
+}
+
+// UPDATE GAME
+function updateGame(dt) {
 
   score++;
 
-  speed = 9 + Math.min(15, score / 100);
+  speed = 5 + Math.min(10, score / 150);
 
   document.getElementById("score").textContent = score;
 
   // TRAFFIC SPAWNING
-  // Only ONE traffic car at a time.
-  // This guarantees two clear lanes.
+  // Only one traffic car at a time.
+  // Two other lanes remain available.
 
-  if (
-    cars.length === 0 &&
-    Math.random() < 0.035
-  ) {
+  spawnTimer += dt;
+
+  if (cars.length === 0 && spawnTimer > 45) {
+
     const lane = Math.floor(Math.random() * 3);
 
     cars.push({
-      lane: lane,
       x: lanes[lane],
-      y: -70,
+      y: -80,
+      lane: lane,
       color: Math.random() < 0.5
         ? "#ff315b"
         : "#b34dff"
     });
+
+    spawnTimer = 0;
   }
 
-  // MOVE TRAFFIC
-  cars.forEach(car => {
-    car.y += speed;
-  });
+  // MOVE CARS
+  for (const car of cars) {
+    car.y += speed * dt;
+  }
 
   cars = cars.filter(car => car.y < 680);
 
-  // COLLISION DETECTION
+  // REAL RECTANGLE COLLISION
   for (const car of cars) {
 
-    const overlapX =
-      player.x - 24 < car.x + 24 &&
-      player.x + 24 > car.x - 24;
+    const playerLeft = player.x - 20;
+    const playerRight = player.x + 20;
+    const playerTop = player.y + 5;
+    const playerBottom = player.y + 60;
 
-    const overlapY =
-      player.y < car.y + 65 &&
-      player.y + 65 > car.y;
+    const enemyLeft = car.x - 20;
+    const enemyRight = car.x + 20;
+    const enemyTop = car.y + 5;
+    const enemyBottom = car.y + 60;
 
-    if (overlapX && overlapY) {
+    const collision =
+      playerLeft < enemyRight &&
+      playerRight > enemyLeft &&
+      playerTop < enemyBottom &&
+      playerBottom > enemyTop;
+
+    if (collision) {
       startCrash();
       return;
     }
   }
 
-  roadOffset = (roadOffset + speed) % 60;
-
-  draw();
+  roadOffset = (roadOffset + speed * dt) % 60;
 }
 
-// START CRASH
+// CRASH START
 function startCrash() {
-  if (crashing || crashed) return;
 
-  clearInterval(timer);
+  if (state !== "playing") return;
 
-  playing = false;
-  crashing = true;
+  state = "crashing";
 
-  crashStart = performance.now();
+  crashTime = performance.now();
 
   document.getElementById("message").textContent =
     "💥 CRASH!!!";
-
-  animateCrash();
 }
 
-// MARIO-STYLE CRASH ANIMATION
-function animateCrash() {
+// CRASH ANIMATION
+function updateCrash(now) {
 
-  const elapsed = performance.now() - crashStart;
+  const elapsed = now - crashTime;
 
   const progress = Math.min(elapsed / 1600, 1);
 
-  draw();
+  // Finish animation
+  if (progress >= 1) {
 
-  // Car falls down
+    state = "over";
+
+    if (score > best) {
+
+      best = score;
+
+      try {
+        localStorage.setItem("racingBest", best);
+      } catch (e) {}
+
+      document.getElementById("best").textContent = best;
+    }
+
+    document.getElementById("message").textContent =
+      "💥 GAME OVER! Score: " + score;
+
+    return;
+  }
+}
+
+// DRAW PLAYER CRASH
+function drawCrashCar() {
+
+  const progress = Math.min(
+    (performance.now() - crashTime) / 1600,
+    1
+  );
+
   const fallY = player.y + progress * 350;
+  const rotation = progress * Math.PI * 2.5;
 
-  // Car spins
-  const angle = progress * Math.PI * 2.5;
+  // Cyan gradually becomes dark grey
+  const r = Math.round(0 + progress * 35);
+  const g = Math.round(234 - progress * 200);
+  const b = Math.round(255 - progress * 220);
 
-  // Gradually darken cyan car
-  const r = Math.round(progress * 20);
-  const g = Math.round(234 - progress * 204);
-  const b = Math.round(255 - progress * 215);
-
-  const darkColor = `rgb(${r},${g},${b})`;
+  const color = `rgb(${r},${g},${b})`;
 
   ctx.save();
 
   ctx.translate(player.x, fallY + 32);
-  ctx.rotate(angle);
+  ctx.rotate(rotation);
 
-  ctx.fillStyle = darkColor;
-  ctx.shadowColor = darkColor;
+  ctx.fillStyle = color;
+  ctx.shadowColor = color;
   ctx.shadowBlur = 15 * (1 - progress);
 
-  // Car body
   ctx.fillRect(-24, -32, 48, 65);
 
-  // Windows
   ctx.fillStyle = "#101827";
   ctx.fillRect(-16, -22, 32, 15);
   ctx.fillRect(-16, 7, 32, 12);
 
   ctx.restore();
-
-  if (progress < 1) {
-
-    crashAnimation = requestAnimationFrame(animateCrash);
-
-  } else {
-
-    crashAnimation = null;
-    finishGame();
-
-  }
-}
-
-// GAME OVER
-function finishGame() {
-
-  crashing = false;
-  crashed = true;
-
-  if (score > best) {
-    best = score;
-
-    localStorage.setItem("racingBest", best);
-
-    document.getElementById("best").textContent = best;
-  }
-
-  document.getElementById("message").textContent =
-    "💥 GAME OVER! Final score: " + score;
-
-  draw();
 }
 
 // DRAW CAR
 function drawCar(x, y, color) {
 
+  ctx.save();
+
   ctx.fillStyle = color;
   ctx.shadowColor = color;
   ctx.shadowBlur = 15;
 
+  // Body
   ctx.fillRect(x - 24, y, 48, 65);
 
+  // Windows
   ctx.fillStyle = "#101827";
-
   ctx.fillRect(x - 16, y + 10, 32, 15);
   ctx.fillRect(x - 16, y + 39, 32, 12);
 
-  ctx.shadowBlur = 0;
+  // Headlights
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(x - 19, y + 3, 8, 4);
+  ctx.fillRect(x + 11, y + 3, 8, 4);
+
+  ctx.restore();
 }
 
-// DRAW GAME
-function draw() {
+// DRAW ROAD
+function drawRoad() {
 
-  ctx.clearRect(0, 0, 400, 600);
-
-  // Road
   ctx.fillStyle = "#101827";
   ctx.fillRect(25, 0, 350, 600);
 
-  // Road edges
   ctx.fillStyle = "#00eaff";
-
   ctx.fillRect(22, 0, 3, 600);
   ctx.fillRect(375, 0, 3, 600);
 
-  // Lane markings
   ctx.strokeStyle = "#66738b";
   ctx.lineWidth = 3;
 
@@ -363,6 +401,14 @@ function draw() {
   ctx.stroke();
 
   ctx.setLineDash([]);
+}
+
+// DRAW EVERYTHING
+function draw() {
+
+  ctx.clearRect(0, 0, 400, 600);
+
+  drawRoad();
 
   // Traffic
   cars.forEach(car => {
@@ -370,8 +416,16 @@ function draw() {
   });
 
   // Player
-  if (player && !crashing && !crashed) {
-    drawCar(player.x, player.y, "#00eaff");
+  if (player) {
+
+    if (state === "playing" || state === "ready") {
+      drawCar(player.x, player.y, "#00eaff");
+    }
+
+    if (state === "crashing") {
+      drawCrashCar();
+    }
+
   }
 }
 
