@@ -7,9 +7,7 @@
 <title>GAMEVERSE - Basketball Shooter</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -80,28 +78,33 @@ Time: <span id="time">60</span>s
 
 <canvas id="game" width="500" height="550"></canvas>
 
-<p id="message">Click or tap the court to aim and shoot!</p>
+<p id="message">Tap the hoop to shoot!</p>
 
 <button onclick="startGame()">START / RESTART</button>
 
-<p>Click or tap anywhere on the court to shoot.</p>
+<p>Tap the hoop to aim and shoot!</p>
 
 <script>
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
 let ball = null;
-let hoop = { x: 350, y: 130, width: 100 };
+let hoop = { x: 350, y: 130 };
+
 let score = 0;
 let timeLeft = 60;
-
 let playing = false;
+
 let timer = null;
 let animation = null;
 
 let hoopDirection = 1;
 let scorePopup = null;
 let lastFrameTime = 0;
+
+const GRAVITY = 0.22;
+const SHOT_FRAMES = 75;
+const BALL_RADIUS = 18;
 
 
 // START GAME
@@ -110,7 +113,7 @@ function startGame() {
   cancelAnimationFrame(animation);
 
   ball = null;
-  hoop = { x: 350, y: 130, width: 100 };
+  hoop = { x: 350, y: 130 };
 
   score = 0;
   timeLeft = 60;
@@ -121,7 +124,8 @@ function startGame() {
 
   document.getElementById("score").textContent = "0";
   document.getElementById("time").textContent = "60";
-  document.getElementById("message").textContent = "Let's play! Aim and shoot!";
+  document.getElementById("message").textContent =
+    "Tap the hoop to shoot!";
 
   timer = setInterval(() => {
     if (!playing) return;
@@ -136,38 +140,54 @@ function startGame() {
   }, 1000);
 
   lastFrameTime = performance.now();
-  draw();
-  loop(lastFrameTime);
+  animation = requestAnimationFrame(loop);
 }
 
 
-// SHOOTING
+// SHOOTING SYSTEM
 canvas.addEventListener("pointerdown", event => {
   if (!playing || ball) return;
 
   const rect = canvas.getBoundingClientRect();
 
-  const x = (event.clientX - rect.left) * 500 / rect.width;
-  const y = (event.clientY - rect.top) * 550 / rect.height;
+  const targetX =
+    (event.clientX - rect.left) * 500 / rect.width;
+
+  const targetY =
+    (event.clientY - rect.top) * 550 / rect.height;
 
   const startX = 100;
   const startY = 455;
 
-  // Calculate the shot direction
-  const dx = x - startX;
-  const dy = y - startY;
+  // Aim at the point tapped on the court.
+  // Aiming at the hoop gives a successful shot.
+  const dx = targetX - startX;
+  const dy = hoop.y - startY;
+
+  // Calculate a trajectory that reaches the target
+  // on its downward journey.
+  const vx = dx / SHOT_FRAMES;
+
+  const vy = (
+    dy -
+    GRAVITY * SHOT_FRAMES * (SHOT_FRAMES - 1) / 2
+  ) / SHOT_FRAMES;
 
   ball = {
     x: startX,
     y: startY,
-    vx: Math.max(-10, Math.min(10, dx * 0.055)),
-    vy: -Math.max(5, Math.min(13, Math.abs(dy) * 0.055)),
-    scored: false
+    vx: vx,
+    vy: vy,
+    scored: false,
+    previousY: startY
   };
+
+  document.getElementById("message").textContent =
+    "Shooting! 🏀";
 });
 
 
-// COURT
+// DRAW COURT
 function drawCourt() {
   const bg = ctx.createLinearGradient(0, 0, 0, 550);
 
@@ -224,7 +244,6 @@ function drawCourt() {
   // Key area
   ctx.fillStyle = "rgba(0,234,255,0.10)";
   ctx.fillRect(155, 255, 190, 125);
-
   ctx.strokeRect(155, 255, 190, 125);
 
   // Backboard support
@@ -283,7 +302,7 @@ function drawCourt() {
 }
 
 
-// BASKETBALL
+// DRAW BALL
 function drawBall(x, y) {
   ctx.fillStyle = "rgba(0,0,0,0.3)";
 
@@ -305,12 +324,12 @@ function drawBall(x, y) {
   ctx.shadowBlur = 14;
 
   ctx.beginPath();
-  ctx.arc(x, y, 18, 0, Math.PI * 2);
+  ctx.arc(x, y, BALL_RADIUS, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.shadowBlur = 0;
 
-  // Seams
+  // Basketball seams
   ctx.strokeStyle = "#572408";
   ctx.lineWidth = 2.5;
 
@@ -366,11 +385,9 @@ function drawPlayer() {
   ctx.roundRect(70, 400, 60, 75, 12);
   ctx.fill();
 
-  // Jersey number
   ctx.fillStyle = "white";
   ctx.font = "bold 20px Arial";
   ctx.textAlign = "center";
-
   ctx.fillText("67", 100, 445);
 
   // Arms
@@ -405,12 +422,12 @@ function drawPlayer() {
 }
 
 
-// RED +2 POPUP
+// SCORE POPUP
 function drawScorePopup(now) {
   if (!scorePopup) return;
 
   const elapsed = now - scorePopup.start;
-  const progress = elapsed / 1000;
+  const progress = elapsed / 1100;
 
   if (progress >= 1) {
     scorePopup = null;
@@ -420,18 +437,18 @@ function drawScorePopup(now) {
   ctx.save();
 
   ctx.globalAlpha = 1 - progress;
-  ctx.font = "bold 42px Arial";
+  ctx.font = "bold 44px Arial";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
   ctx.shadowColor = "#ff1744";
-  ctx.shadowBlur = 20;
+  ctx.shadowBlur = 22;
 
   ctx.fillStyle = "#ff1744";
   ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 2;
 
-  const popupY = scorePopup.y - progress * 50;
+  const popupY = scorePopup.y - progress * 55;
 
   ctx.strokeText("+2", scorePopup.x, popupY);
   ctx.fillText("+2", scorePopup.x, popupY);
@@ -440,86 +457,93 @@ function drawScorePopup(now) {
 }
 
 
-// MAIN GAME LOOP
+// GAME LOOP
 function loop(now) {
   if (!playing) return;
 
-  // Keep movement consistent across different frame rates
-  const delta = Math.min((now - lastFrameTime) / 16.67, 2);
+  const delta = Math.min(
+    (now - lastFrameTime) / 16.67,
+    2
+  );
+
   lastFrameTime = now;
 
-  // Move hoop
-  hoop.x += hoopDirection * 1.8 * delta;
+  // Move hoop only when no shot is flying
+  if (!ball) {
+    hoop.x += hoopDirection * 1.8 * delta;
 
-  if (hoop.x > 390) {
-    hoop.x = 390;
-    hoopDirection = -1;
+    if (hoop.x > 390) {
+      hoop.x = 390;
+      hoopDirection = -1;
+    }
+
+    if (hoop.x < 290) {
+      hoop.x = 290;
+      hoopDirection = 1;
+    }
   }
 
-  if (hoop.x < 290) {
-    hoop.x = 290;
-    hoopDirection = 1;
-  }
-
-  // Draw court and player
+  // Draw background
   drawCourt();
   drawPlayer();
 
-  // Move ball
+  // Ball physics
   if (ball) {
     const previousY = ball.y;
 
     ball.x += ball.vx * delta;
     ball.y += ball.vy * delta;
-    ball.vy += 0.22 * delta;
 
-    // Wall bouncing
-    if (ball.x - 18 < 0) {
-      ball.x = 18;
-      ball.vx = Math.abs(ball.vx) * 0.85;
-    }
+    ball.vy += GRAVITY * delta;
 
-    if (ball.x + 18 > 500) {
-      ball.x = 482;
-      ball.vx = -Math.abs(ball.vx) * 0.85;
-    }
-
-    // Check ball crossing through the hoop
-    const hoopLeft = hoop.x - 22;
-    const hoopRight = hoop.x + 22;
-
+    // Detect the ball centre crossing the hoop plane
     if (
       !ball.scored &&
-      previousY + 18 < hoop.y &&
-      ball.y + 18 >= hoop.y &&
-      ball.vy > 0 &&
-      ball.x > hoopLeft &&
-      ball.x < hoopRight
+      previousY < hoop.y &&
+      ball.y >= hoop.y &&
+      ball.vy > 0
     ) {
-      ball.scored = true;
+      // Find the exact horizontal position at crossing
+      const fraction =
+        (hoop.y - previousY) / (ball.y - previousY);
 
-      score += 2;
+      const crossingX =
+        ball.x - ball.vx * delta * (1 - fraction);
 
-      document.getElementById("score").textContent = score;
+      // The ball must fit through the hoop opening
+      if (
+        crossingX > hoop.x - 22 &&
+        crossingX < hoop.x + 22
+      ) {
+        ball.scored = true;
 
-      document.getElementById("message").textContent =
-        "🏀 SWISH! +2 POINTS";
+        score += 2;
 
-      // Create popup beside the hoop
-      scorePopup = {
-        x: hoop.x + 65,
-        y: hoop.y - 10,
-        start: now
-      };
+        document.getElementById("score").textContent =
+          score;
+
+        document.getElementById("message").textContent =
+          "🏀 SWISH! +2 POINTS!";
+
+        // Show red popup beside hoop
+        scorePopup = {
+          x: hoop.x + 65,
+          y: hoop.y - 15,
+          start: now
+        };
+      } else {
+        document.getElementById("message").textContent =
+          "MISS! Try again!";
+      }
     }
 
     drawBall(ball.x, ball.y);
 
-    // Remove ball after it passes the net
+    // Remove ball when it leaves the court
     if (
-      ball.y > hoop.y + 110 ||
-      ball.x < -30 ||
-      ball.x > 530
+      ball.y > 580 ||
+      ball.x < -50 ||
+      ball.x > 550
     ) {
       ball = null;
     }
@@ -528,18 +552,10 @@ function loop(now) {
     drawBall(100, 455);
   }
 
-  // Draw popup AFTER the court and ball
+  // Always draw popup after everything else
   drawScorePopup(now);
 
   animation = requestAnimationFrame(loop);
-}
-
-
-// INITIAL DRAW
-function draw() {
-  drawCourt();
-  drawPlayer();
-  drawBall(100, 455);
 }
 
 
@@ -555,8 +571,10 @@ function endGame() {
 }
 
 
-// Show starting screen
-draw();
+// INITIAL SCREEN
+drawCourt();
+drawPlayer();
+drawBall(100, 455);
 
 </script>
 </body>
