@@ -116,16 +116,18 @@ function update() {
 
   document.getElementById("score").textContent = score;
 
-  if (Math.random() < 0.025 + speed * 0.002) {
-    const lane = Math.floor(Math.random() * 3);
+  // Always leave at least TWO lanes clear
+// Only one traffic car can be on the road at a time
+if (cars.length === 0 && Math.random() < 0.035) {
+  const lane = Math.floor(Math.random() * 3);
 
-    if (!cars.some(car => car.lane === lane && car.y < 130)) {
-      cars.push({
-        lane,
-        x: lanes[lane],
-        y: -70,
-        color: Math.random() < 0.5 ? "#ff315b" : "#b34dff"
-      });
+  cars.push({
+    lane: lane,
+    x: lanes[lane],
+    y: -70,
+    color: Math.random() < 0.5 ? "#ff315b" : "#b34dff"
+  });
+}
     }
   }
 
