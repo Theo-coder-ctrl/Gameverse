@@ -110,8 +110,8 @@ canvas.addEventListener("pointerdown", event => {
   ball = {
     x: startX,
     y: startY,
-    vx: (x - startX) * 0.055,
-    vy: Math.min(-5, (y - startY) * 0.055),
+   vx: (x - startX) * 0.055,
+   vy: -Math.max(5, Math.abs(y - startY) * 0.055),
     scored: false
   };
 });
@@ -330,61 +330,75 @@ function drawPlayer() {
   ctx.fill();
 }
 
+
 function loop() {
   if (!playing) return;
 
+  // Move the hoop
   hoop.x += hoopDirection * 1.8;
-  if (hoop.x > 390 || hoop.x < 290) hoopDirection *= -1;
+
+  if (hoop.x > 390 || hoop.x < 290) {
+    hoopDirection *= -1;
+  }
 
   drawCourt();
   drawPlayer();
 
   if (ball) {
+    const previousX = ball.x;
     const previousY = ball.y;
 
-    // Move the basketball
-      ball.x += ball.vx;
-      ball.y += ball.vy;
-      ball.vy += 0.22;
+    // Move ball
+    ball.x += ball.vx;
+    ball.y += ball.vy;
+    ball.vy += 0.22;
 
-    // Bounce off the left wall
-      if (ball.x - 18 < 0) {
+    // Wall bouncing
+    if (ball.x - 18 < 0) {
       ball.x = 18;
       ball.vx = Math.abs(ball.vx) * 0.85;
-   }
+    }
 
-    // Bounce off the right wall
-      if (ball.x + 18 > canvas.width) {
-      ball.x = canvas.width - 18;
+    if (ball.x + 18 > 500) {
+      ball.x = 482;
       ball.vx = -Math.abs(ball.vx) * 0.85;
-   }
+    }
 
-    // Check whether the ball crosses the hoop opening.
+    // Detect the ball passing DOWN through the hoop
+    const hoopLeft = hoop.x - 34;
+    const hoopRight = hoop.x + 34;
+
     if (
       !ball.scored &&
-      previousY < hoop.y &&
-      ball.y >= hoop.y &&
-      ball.x > hoop.x - 34 &&
-      ball.x < hoop.x + 34 &&
-      ball.vy > 0
+      previousY + 18 < hoop.y &&
+      ball.y + 18 >= hoop.y &&
+      ball.vy > 0 &&
+      ball.x > hoopLeft &&
+      ball.x < hoopRight
     ) {
-      score += 2;
       ball.scored = true;
+      score += 2;
+
       document.getElementById("score").textContent = score;
-      document.getElementById("message").textContent = "🏀 SWISH! +2 POINTS";
+      document.getElementById("message").textContent =
+        "🏀 SWISH! +2 POINTS";
     }
+
+    // Draw ball
     drawBall(ball.x, ball.y);
 
-   if (ball.y > 570) {
-     ball = null;
-   }
-  }
+    // Remove ball after it passes the net
+    if (ball.y > hoop.y + 100 || ball.x < -30 || ball.x > 530) {
+      ball = null;
+    }
 
-  if (!ball) drawBall(100, 455);
+  } else {
+    drawBall(100, 455);
+  }
 
   animation = requestAnimationFrame(loop);
 }
-
+  
 function draw() {
   drawCourt();
   drawPlayer();
