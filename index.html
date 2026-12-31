@@ -60,6 +60,13 @@
     .achievement-card.unlocked .achievement-status { color:#70e6a1; }
     .achievement-notice { min-height:18px; margin-top:14px; color:#70e6a1; font-size:13px; }
     .achievement-link { padding:10px 13px; border:1px solid #00aaff; border-radius:8px; color:#fff; background:#073c70; font-weight:bold; cursor:pointer; }
+    .xp-panel { margin:18px 0 22px; padding:20px; border:1px solid #087dff; border-radius:13px; background:linear-gradient(120deg,#0b1d3b,#20102d); box-shadow:0 0 18px #007bff22; }
+    .xp-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+    .level-number { color:#00eaff; font-size:25px; font-weight:900; text-shadow:0 0 12px #008cff; }
+    .xp-total { color:#ffd66b; font-weight:bold; }
+    .xp-track { height:13px; overflow:hidden; border-radius:20px; background:#050b1b; border:1px solid #263b60; }
+    .xp-fill { height:100%; width:0%; border-radius:20px; background:linear-gradient(90deg,#007bff,#00eaff); box-shadow:0 0 12px #00baff; transition:width .35s ease; }
+    .xp-details { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:9px; color:#aab5d1; font-size:12px; }
 
     .modal-backdrop { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; padding:20px; background:#02040bdc; }
     .modal-backdrop.show { display:flex; }
@@ -134,6 +141,12 @@
   <section class="section" id="achievements">
     <h2>🏆 PLAYER ACHIEVEMENTS</h2>
     <p class="achievement-summary" id="achievementSummary">Log in to save your achievements and progress.</p>
+    <div class="xp-panel" id="xpPanel">
+      <div class="xp-top"><div><div class="level-number" id="playerLevel">LEVEL 1</div><div class="achievement-summary">Keep playing to level up!</div></div><div class="xp-total" id="totalXP">0 XP</div></div>
+      <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
+      <div class="xp-details"><span id="xpProgressText">0 / 500 XP to Level 2</span><span>🎯 +100 XP per game launch • +50 XP for a new game</span></div>
+      <p id="xpCloudStatus" class="achievement-summary" role="status" aria-live="polite" style="margin:12px 0 0">☁️ Sign in to sync progress.</p>
+    </div>
     <div class="achievement-toolbar">
       <span class="achievement-summary" id="achievementCount">0 / 5 badges unlocked</span>
       <button class="achievement-link" id="achievementRefreshBtn" type="button">REFRESH BADGES</button>
@@ -267,6 +280,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
     import {
       getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
       signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
@@ -283,6 +297,7 @@
     };
     const app = initializeApp(config);
     const auth = getAuth(app);
+    const db = getFirestore(app);
 
     const modal = document.getElementById("authModal");
     const form = document.getElementById("authForm");
@@ -315,23 +330,108 @@
       { id:"all-star", title:"All-Star", icon:"🏅", description:"Try 5 different GAMEVERSE games." }
     ];
     function achievementKey(user) { return `gameverse-achievements-${user.uid}`; }
-    function emptyProgress() { return { plays:0, games:[], unlocked:{} }; }
+    function progressDoc(user) { return doc(db, "users", user.uid, "gameverseProgress", "main"); }
+    function emptyProgress() { return { plays:0, games:[], unlocked:{}, xp:0 }; }
+
+    let progressReady = false;
+    let progressSyncQueue = Promise.resolve();
+    let progressSyncError = false;
+
+    function cleanProgress(value) {
+      const source = value && typeof value === "object" ? value : {};
+      return {
+        plays: Math.max(0, Math.floor(Number(source.plays) || 0)),
+        games: [...new Set((Array.isArray(source.games) ? source.games : [])
+          .filter(item => typeof item === "string").map(item => item.trim().toLowerCase()).filter(Boolean))],
+        unlocked: source.unlocked && typeof source.unlocked === "object" ? source.unlocked : {},
+        xp: Math.max(0, Math.floor(Number(source.xp) || 0))
+      };
+    }
+
     function readProgress() {
       if (!currentUser) return emptyProgress();
       try {
-        const saved = JSON.parse(localStorage.getItem(achievementKey(currentUser)) || "null");
-        return saved && typeof saved === "object" ? {
-          plays:Number(saved.plays) || 0,
-          games:Array.isArray(saved.games) ? saved.games : [],
-          unlocked:saved.unlocked && typeof saved.unlocked === "object" ? saved.unlocked : {}
-        } : emptyProgress();
+        return cleanProgress(JSON.parse(localStorage.getItem(achievementKey(currentUser)) || "null"));
       } catch { return emptyProgress(); }
     }
+
+    function setCloudStatus(message, isError = false) {
+      const status = document.getElementById("xpCloudStatus");
+      if (!status) return;
+      status.textContent = message;
+      status.style.color = isError ? "#ff9aa9" : "#9aaac5";
+    }
+
+    function mergeProgress(local, cloud) {
+      const a = cleanProgress(local);
+      const b = cleanProgress(cloud);
+      const unlocked = { ...a.unlocked };
+      for (const [id, timestamp] of Object.entries(b.unlocked)) {
+        if (!unlocked[id]) unlocked[id] = timestamp;
+      }
+      return {
+        // Use the highest totals to avoid duplicating the same progress during sync.
+        plays: Math.max(a.plays, b.plays),
+        games: [...new Set([...a.games, ...b.games])],
+        unlocked,
+        xp: Math.max(a.xp, b.xp)
+      };
+    }
+
     function saveProgress(progress) {
-      if (currentUser) localStorage.setItem(achievementKey(currentUser), JSON.stringify(progress));
+      if (!currentUser) return;
+      const user = currentUser;
+      const safeProgress = cleanProgress(progress);
+      localStorage.setItem(achievementKey(user), JSON.stringify(safeProgress));
+      if (!progressReady) return;
+
+      progressSyncQueue = progressSyncQueue.then(async () => {
+        if (!auth.currentUser || auth.currentUser.uid !== user.uid) return;
+        await setDoc(progressDoc(user), {
+          ...safeProgress,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        progressSyncError = false;
+        setCloudStatus("☁️ Progress synced to your GAMEVERSE account.");
+      }).catch(error => {
+        progressSyncError = true;
+        console.error("GAMEVERSE progress sync failed:", error);
+        setCloudStatus("⚠️ Cloud sync unavailable. Your progress is saved on this device for now.", true);
+      });
+    }
+
+    async function loadAndSyncProgress(user) {
+      progressReady = false;
+      setCloudStatus("☁️ Syncing your progress...");
+      const local = readProgress();
+      try {
+        const snapshot = await getDoc(progressDoc(user));
+        const cloud = snapshot.exists() ? snapshot.data() : emptyProgress();
+        const merged = mergeProgress(local, cloud);
+        localStorage.setItem(achievementKey(user), JSON.stringify(merged));
+        progressReady = true;
+        renderAchievements();
+        await setDoc(progressDoc(user), {
+          ...merged,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        setCloudStatus("☁️ Progress synced to your GAMEVERSE account.");
+      } catch (error) {
+        console.error("Could not load GAMEVERSE cloud progress:", error);
+        // Keep local progress usable when Firestore is not enabled or rules need updating.
+        progressReady = true;
+        renderAchievements();
+        setCloudStatus("⚠️ Cloud sync unavailable. Check Firestore setup/rules; this device still saves locally.", true);
+      }
     }
     function renderAchievements() {
       const progress = readProgress();
+      const level = Math.floor(progress.xp / 500) + 1;
+      const xpIntoLevel = progress.xp % 500;
+      document.getElementById("playerLevel").textContent = `LEVEL ${level}`;
+      document.getElementById("totalXP").textContent = `${progress.xp} XP`;
+      document.getElementById("xpFill").style.width = `${(xpIntoLevel / 500) * 100}%`;
+      document.getElementById("xpProgressText").textContent = `${xpIntoLevel} / 500 XP to Level ${level + 1}`;
       let unlockedCount = 0;
       document.querySelectorAll(".achievement-card").forEach(card => {
         const id = card.dataset.achievement;
@@ -363,8 +463,17 @@
       const progress = readProgress();
       const normalized = String(gameName || "game").trim().toLowerCase();
       progress.plays++;
-      if (normalized && !progress.games.includes(normalized)) progress.games.push(normalized);
+      const isNewGame = normalized && !progress.games.includes(normalized);
+      if (isNewGame) progress.games.push(normalized);
+      const oldLevel = Math.floor(progress.xp / 500) + 1;
+      progress.xp += 100 + (isNewGame ? 50 : 0);
       saveProgress(progress);
+      const newLevel = Math.floor(progress.xp / 500) + 1;
+      if (newLevel > oldLevel) {
+        document.getElementById("achievementNotice").textContent = `🎉 LEVEL UP! You reached Level ${newLevel}!`;
+      } else {
+        document.getElementById("achievementNotice").textContent = `✨ +${100 + (isNewGame ? 50 : 0)} XP earned!`;
+      }
       if (progress.plays >= 1) unlockAchievement("first-game");
       if (progress.games.length >= 3) unlockAchievement("explorer");
       if (progress.games.length >= 5) unlockAchievement("all-star");
@@ -491,8 +600,9 @@
       catch { alert("Could not log out. Please try again."); }
     });
 
-    onAuthStateChanged(auth, user => {
+    onAuthStateChanged(auth, async user => {
       currentUser = user;
+      progressReady = false;
       renderAchievements();
       if (user) {
         welcomeUser.textContent = `Hi, ${user.displayName || user.email.split("@")[0]}!`;
@@ -501,6 +611,7 @@
         loginOpenBtn.hidden = true;
         signupOpenBtn.hidden = true;
         logoutBtn.hidden = false;
+        await loadAndSyncProgress(user);
       } else {
         welcomeUser.textContent = "";
         profileAvatarBtn.hidden = true;
@@ -508,6 +619,7 @@
         loginOpenBtn.hidden = false;
         signupOpenBtn.hidden = false;
         logoutBtn.hidden = true;
+        setCloudStatus("☁️ Sign in to sync progress.");
       }
     });
   </script>
