@@ -4,7 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GAMEVERSE | Play fun mini games anywhere</title>
-  <link rel="icon" type="image/png" href="./gameverse-logo.png">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#050713">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GAMEVERSE">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
   <style>
     * { margin:0; padding:0; box-sizing:border-box; }
     body { background:#050713; color:#fff; font-family:Arial,sans-serif; min-height:100vh; }
@@ -710,6 +719,16 @@
       // Dismiss the splash screen after Firebase has restored the sign-in state.
       window.setTimeout(hideGameverseLoader, 650);
     });
+  </script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(error => {
+          console.warn("GAMEVERSE offline support could not be registered:", error);
+        });
+      });
+    }
   </script>
 </body>
 </html>
