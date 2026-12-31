@@ -1123,15 +1123,21 @@
     async function respondToFriendRequest(requestId, otherUid, accept) {
       if (!currentUser) return;
       try {
-        const batch = writeBatch(db);
         const requestRef = doc(db, "friendRequests", requestId);
+        const batch = writeBatch(db);
         batch.update(requestRef, { status: accept ? "accepted" : "declined" });
         if (accept) {
           const participants = [currentUser.uid, otherUid].sort();
           const friendshipId = participants.join("_");
-          batch.set(doc(db, "friendships", friendshipId), {
-            participants, requestId, createdAt: serverTimestamp()
-          });
+          const friendshipRef = doc(db, "friendships", friendshipId);
+          // A friendship may already exist (for example, after an earlier request).
+          // Only create it when missing; never overwrite an existing friendship.
+          const existingFriendship = await getDoc(friendshipRef);
+          if (!existingFriendship.exists()) {
+            batch.set(friendshipRef, {
+              participants, requestId, createdAt: serverTimestamp()
+            });
+          }
         }
         await batch.commit();
         friendMessage(accept ? "Friend request accepted!" : "Friend request declined.");
