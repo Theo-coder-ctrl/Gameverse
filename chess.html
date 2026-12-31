@@ -20,15 +20,19 @@ h1{color:#00eaff;text-shadow:0 0 14px #00eaff;margin:8px 0}
  padding:12px;border:1px solid #00eaff;border-radius:10px;
  background:#0b1730;margin:12px 0;color:#fff
 }
-.settings{
+.settings,.controls,.online-controls{
  display:flex;gap:10px;justify-content:center;
  flex-wrap:wrap;margin:12px 0
 }
-.settings label{display:flex;flex-direction:column;gap:6px;color:#aab8d4;font-size:13px}
-select{
+.settings label{
+ display:flex;flex-direction:column;gap:6px;
+ color:#aab8d4;font-size:13px
+}
+select,input{
  background:#101d3b;color:white;border:1px solid #00eaff;
  padding:10px;border-radius:8px;font-weight:bold
 }
+input{width:150px;max-width:100%}
 .board{
  display:grid;grid-template-columns:repeat(8,1fr);
  border:4px solid #00eaff;box-shadow:0 0 22px #007bff;
@@ -55,15 +59,16 @@ select{
  color:#fff;text-shadow:1px 2px 2px #17212d,-1px -1px 1px #17212d
 }
 .black-piece{color:#101820;text-shadow:0 1px 1px #fff}
-.controls{
- display:flex;gap:9px;justify-content:center;
- flex-wrap:wrap;margin:14px 0
-}
 button.control{
  background:#101d3b;color:#fff;border:1px solid #ff3158;
  border-radius:8px;padding:11px 17px;font-weight:bold;cursor:pointer
 }
 button.control:hover{background:#ff3158;box-shadow:0 0 12px #ff3158}
+button.online{
+ background:#101d3b;color:#fff;border:1px solid #00eaff;
+ border-radius:8px;padding:11px 17px;font-weight:bold;cursor:pointer
+}
+button.online:hover{background:#007bff}
 button:disabled{opacity:.45;cursor:not-allowed}
 .moves{
  background:#0b1228;border:1px solid #263b61;border-radius:9px;
@@ -71,6 +76,16 @@ button:disabled{opacity:.45;cursor:not-allowed}
  overflow:auto;color:#c8d7f2
 }
 .note{color:#92a5c8;font-size:13px;margin-top:12px}
+.online-panel{
+ background:#0b1228;border:1px solid #00eaff;
+ border-radius:12px;padding:14px;margin:14px 0
+}
+.online-panel h3{color:#00eaff;margin:4px 0 12px}
+.room-info{
+ color:#00eaff;font-weight:bold;font-size:18px;
+ margin:12px 0;overflow-wrap:anywhere
+}
+.small{font-size:12px;color:#92a5c8}
 </style>
 </head>
 
@@ -85,7 +100,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
    GAME MODE
    <select id="mode">
     <option value="computer">Player vs Computer</option>
-    <option value="two">Two Player</option>
+    <option value="two">Two Player (Local)</option>
+    <option value="online">Online Multiplayer</option>
    </select>
   </label>
 
@@ -99,6 +115,27 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </label>
  </div>
 
+ <section class="online-panel" id="onlinePanel" style="display:none">
+  <h3>🌐 ONLINE CHESS</h3>
+
+  <div class="online-controls">
+   <button class="online" id="createRoom">＋ Create Room</button>
+  </div>
+
+  <div class="small">OR JOIN A FRIEND'S ROOM</div>
+
+  <div class="online-controls">
+   <input id="roomCodeInput" maxlength="6"
+    placeholder="ROOM CODE" autocomplete="off">
+   <button class="online" id="joinRoom">Join Room</button>
+  </div>
+
+  <div class="room-info" id="roomInfo"></div>
+  <div class="small" id="onlineInfo">
+   Create a room or enter your friend's room code.
+  </div>
+ </section>
+
  <div class="status" id="status">White to move</div>
  <div class="board" id="board" aria-label="Chess board"></div>
 
@@ -109,6 +146,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
  </div>
 
  <div class="moves" id="moves">Moves will appear here.</div>
+
  <div class="note" id="note">
   Player vs Computer • You play White • AI plays Black.
  </div>
@@ -118,17 +156,26 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <script>
 const game = new Chess();
 
-const boardEl = document.getElementById('board');
-const statusEl = document.getElementById('status');
-const movesEl = document.getElementById('moves');
-const modeEl = document.getElementById('mode');
-const difficultyEl = document.getElementById('difficulty');
-const difficultyBox = document.getElementById('difficultyBox');
-const noteEl = document.getElementById('note');
+// IMPORTANT: This is your current Codespaces backend URL.
+// Replace it with your permanent Cloudflare Worker URL after deployment.
+const API_BASE =
+ "https://didactic-cod-97pjq4gq77x2775x-5173.app.github.dev";
+
+const boardEl = document.getElementById("board");
+const statusEl = document.getElementById("status");
+const movesEl = document.getElementById("moves");
+const modeEl = document.getElementById("mode");
+const difficultyEl = document.getElementById("difficulty");
+const difficultyBox = document.getElementById("difficultyBox");
+const noteEl = document.getElementById("note");
+const onlinePanel = document.getElementById("onlinePanel");
+const roomCodeInput = document.getElementById("roomCodeInput");
+const roomInfo = document.getElementById("roomInfo");
+const onlineInfo = document.getElementById("onlineInfo");
 
 const symbols = {
- wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',
- bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'
+ wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",
+ bk:"♚",bq:"♛",br:"♜",bb:"♝",bn:"♞",bp:"♟"
 };
 
 const values = {
@@ -140,160 +187,456 @@ let legalTargets = [];
 let flipped = false;
 let aiThinking = false;
 let aiTimer = null;
-let gameNumber = 0;
+
+let online = {
+ active:false,
+ code:null,
+ token:null,
+ color:null,
+ state:null,
+ busy:false
+};
+
+let pollTimer = null;
+let polling = false;
 
 function isComputerMode(){
- return modeEl.value === 'computer';
+ return modeEl.value === "computer";
 }
 
+function isOnlineMode(){
+ return modeEl.value === "online";
+}
+
+function isMyTurn(){
+ if(!online.active || !online.state)return false;
+
+ return (
+  (online.color === "white" && online.state.turn === "w") ||
+  (online.color === "black" && online.state.turn === "b")
+ );
+}
+
+function stopPolling(){
+ if(pollTimer){
+  clearInterval(pollTimer);
+  pollTimer=null;
+ }
+ polling=false;
+}
+
+function stopOnline(){
+ stopPolling();
+
+ online.active=false;
+ online.code=null;
+ online.token=null;
+ online.color=null;
+ online.state=null;
+ online.busy=false;
+}
+
+function api(path,options={}){
+ return fetch(API_BASE+path,{
+  ...options,
+  headers:{
+   "Content-Type":"application/json",
+   ...(options.headers||{})
+  }
+ });
+}
+
+async function readResponse(response){
+ const data=await response.json().catch(()=>({}));
+
+ if(!response.ok){
+  throw new Error(data.error||"Request failed.");
+ }
+
+ return data;
+}
+
+function showError(error){
+ const message=error?.message||"Something went wrong.";
+ onlineInfo.textContent="⚠ "+message;
+ console.error(error);
+}
+
+// CREATE ROOM
+
+async function createOnlineRoom(){
+ if(online.busy)return;
+
+ online.busy=true;
+ onlineInfo.textContent="Creating your room...";
+ document.getElementById("createRoom").disabled=true;
+
+ try{
+  const response=await api("/rooms",{
+   method:"POST"
+  });
+
+  const data=await readResponse(response);
+
+  startOnlineGame(data);
+  onlineInfo.textContent="Share this code with your friend!";
+  roomCodeInput.value=data.code;
+
+ }catch(error){
+  showError(error);
+ }finally{
+  online.busy=false;
+  document.getElementById("createRoom").disabled=false;
+ }
+}
+
+// JOIN ROOM
+
+async function joinOnlineRoom(){
+ if(online.busy)return;
+
+ const code=roomCodeInput.value.trim().toUpperCase();
+
+ if(!/^[A-Z0-9]{6}$/.test(code)){
+  onlineInfo.textContent="Enter a valid six-character room code.";
+  return;
+ }
+
+ online.busy=true;
+ onlineInfo.textContent="Joining room...";
+ document.getElementById("joinRoom").disabled=true;
+
+ try{
+  const response=await api("/room/"+code+"/join",{
+   method:"POST"
+  });
+
+  const data=await readResponse(response);
+
+  startOnlineGame(data);
+  onlineInfo.textContent="You joined successfully! You're Black.";
+
+ }catch(error){
+  showError(error);
+ }finally{
+  online.busy=false;
+  document.getElementById("joinRoom").disabled=false;
+ }
+}
+
+// START ONLINE GAME
+
+function startOnlineGame(data){
+ stopOnline();
+
+ online.active=true;
+ online.code=data.code;
+ online.token=data.playerToken;
+ online.color=data.color;
+ online.state=data.state;
+
+ game.load(data.state.fen);
+
+ selected=null;
+ legalTargets=[];
+
+ roomInfo.textContent="ROOM: "+data.code+" • "+data.color.toUpperCase();
+
+ noteEl.textContent=
+  "Online multiplayer • You are "+data.color.toUpperCase()+".";
+
+ render();
+ startPolling();
+}
+
+function startPolling(){
+ stopPolling();
+
+ pollTimer=setInterval(()=>{
+  refreshOnlineState();
+ },1500);
+
+ refreshOnlineState();
+}
+
+async function refreshOnlineState(){
+ if(!online.active||polling||!online.token)return;
+
+ polling=true;
+
+ try{
+  const response=await api(
+   "/room/"+online.code+"/state?token="+
+   encodeURIComponent(online.token)
+  );
+
+  const data=await readResponse(response);
+
+  if(!online.active)return;
+
+  const newState=data.state;
+
+  if(
+   !online.state ||
+   newState.fen!==online.state.fen ||
+   newState.status!==online.state.status
+  ){
+   online.state=newState;
+   game.load(newState.fen);
+
+   selected=null;
+   legalTargets=[];
+
+   render();
+  }else{
+   online.state=newState;
+  }
+
+  updateOnlineInfo();
+
+ }catch(error){
+  onlineInfo.textContent="Connection issue. Trying again...";
+  console.error(error);
+ }finally{
+  polling=false;
+ }
+}
+
+function updateOnlineInfo(){
+ if(!online.active||!online.state)return;
+
+ const players=online.state.players;
+
+ if(!players.black){
+  onlineInfo.textContent="Waiting for your friend to join...";
+ }else if(online.state.status==="finished"){
+  onlineInfo.textContent="Game finished!";
+ }else if(isMyTurn()){
+  onlineInfo.textContent="Your turn! Make your move.";
+ }else{
+  onlineInfo.textContent="Waiting for your opponent...";
+ }
+}
+
+// ONLINE MOVE
+
+async function sendOnlineMove(from,to){
+ if(online.busy||!online.active)return;
+
+ if(!isMyTurn()){
+  onlineInfo.textContent="It's not your turn!";
+  return;
+ }
+
+ online.busy=true;
+ selected=null;
+ legalTargets=[];
+ render();
+
+ try{
+  const response=await api(
+   "/room/"+online.code+"/move",
+   {
+    method:"POST",
+    body:JSON.stringify({
+     token:online.token,
+     from:from,
+     to:to,
+     promotion:"q"
+    })
+   }
+  );
+
+  const data=await readResponse(response);
+
+  online.state=data.state;
+  game.load(data.state.fen);
+
+  render();
+  updateOnlineInfo();
+
+ }catch(error){
+  showError(error);
+  await refreshOnlineState();
+ }finally{
+  online.busy=false;
+ }
+}
+
+// BOARD
+
 function render(){
+ boardEl.innerHTML="";
 
- boardEl.innerHTML='';
-
- const files = flipped ? 'hgfedcba' : 'abcdefgh';
- const ranks = flipped ? '12345678' : '87654321';
+ const files=flipped?"hgfedcba":"abcdefgh";
+ const ranks=flipped?"12345678":"87654321";
 
  for(const rank of ranks){
   for(const file of files){
 
-   const sq = file+rank;
-   const piece = game.get(sq);
-   const btn = document.createElement('button');
+   const sq=file+rank;
+   const piece=game.get(sq);
+   const btn=document.createElement("button");
 
-   btn.className='square '+(
-    ((files.indexOf(file)+ranks.indexOf(rank))%2===0)
-     ?'light':'dark'
-   );
+   btn.className="square "+
+    (((files.indexOf(file)+ranks.indexOf(rank))%2===0)
+     ?"light":"dark");
 
    btn.setAttribute(
-    'aria-label',
-    sq+(piece?' '+piece.color+' '+piece.type:'')
+    "aria-label",
+    sq+(piece?" "+piece.color+" "+piece.type:"")
    );
 
-   if(selected===sq)btn.classList.add('selected');
+   if(selected===sq)btn.classList.add("selected");
 
-   if(legalTargets.includes(sq))
-    btn.classList.add(piece?'capture':'move');
+   if(legalTargets.includes(sq)){
+    btn.classList.add(piece?"capture":"move");
+   }
 
    if(piece){
     btn.textContent=symbols[piece.color+piece.type];
     btn.classList.add(
-     piece.color==='w'?'white-piece':'black-piece'
+     piece.color==="w"?"white-piece":"black-piece"
     );
    }
 
-   btn.addEventListener('click',()=>tapSquare(sq));
+   btn.addEventListener("click",()=>tapSquare(sq));
    boardEl.appendChild(btn);
   }
  }
 
  updateStatus();
 
- const hist=game.history();
+ let history=[];
 
- if(hist.length){
+ if(online.active && online.state){
+  history=online.state.history||[];
+ }else{
+  history=game.history();
+ }
+
+ if(history.length){
   const pairs=[];
 
-  for(let i=0;i<hist.length;i+=2){
+  for(let i=0;i<history.length;i+=2){
    pairs.push(
-    (Math.floor(i/2)+1)+'. '+hist[i]+
-    (hist[i+1]?' '+hist[i+1]:'')
+    (Math.floor(i/2)+1)+". "+history[i]+
+    (history[i+1]?" "+history[i+1]:"")
    );
   }
 
-  movesEl.textContent=pairs.join('   ');
+  movesEl.textContent=pairs.join("   ");
  }else{
-  movesEl.textContent='Moves will appear here.';
+  movesEl.textContent="Moves will appear here.";
  }
 }
 
 function tapSquare(sq){
-
  if(game.game_over()||aiThinking)return;
+ if(online.busy)return;
 
- // In computer mode, the player controls White only.
- if(isComputerMode() && game.turn()==='b')return;
+ if(online.active && !isMyTurn())return;
+
+ if(isComputerMode() && game.turn()==="b")return;
 
  if(selected){
 
-  const move=game.move({
-   from:selected,
-   to:sq,
-   promotion:'q'
-  });
+  const from=selected;
+  const piece=game.get(from);
 
-  if(move){
+  if(online.active){
+   if(legalTargets.includes(sq)){
+    sendOnlineMove(from,sq);
+    return;
+   }
+  }else{
+   const move=game.move({
+    from:from,
+    to:sq,
+    promotion:"q"
+   });
+
+   if(move){
+    selected=null;
+    legalTargets=[];
+    render();
+    afterPlayerMove();
+    return;
+   }
+  }
+
+  // Allow selecting another friendly piece.
+  const nextPiece=game.get(sq);
+
+  if(nextPiece && nextPiece.color===game.turn()){
+   selected=sq;
+   legalTargets=game.moves({
+    square:sq,
+    verbose:true
+   }).map(m=>m.to);
+  }else{
    selected=null;
    legalTargets=[];
-   render();
-   afterPlayerMove();
-   return;
   }
- }
 
- const piece=game.get(sq);
-
- if(piece&&piece.color===game.turn()){
-  selected=sq;
-  legalTargets=game.moves({
-   square:sq,
-   verbose:true
-  }).map(m=>m.to);
  }else{
-  selected=null;
-  legalTargets=[];
+  const piece=game.get(sq);
+
+  if(piece && piece.color===game.turn()){
+   selected=sq;
+   legalTargets=game.moves({
+    square:sq,
+    verbose:true
+   }).map(m=>m.to);
+  }
  }
 
  render();
 }
 
-// PLAYER AND COMPUTER
+// COMPUTER AI
 
 function afterPlayerMove(){
-
  if(game.game_over()){
   render();
   return;
  }
 
- if(isComputerMode() && game.turn()==='b'){
+ if(isComputerMode() && game.turn()==="b"){
   aiThinking=true;
   selected=null;
   legalTargets=[];
-  statusEl.textContent='🤖 Computer is thinking...';
-  noteEl.textContent='The computer is choosing its move.';
+
+  statusEl.textContent="🤖 Computer is thinking...";
   render();
 
   aiTimer=setTimeout(()=>{
    if(game.game_over())return;
-
    makeComputerMove();
   },350);
  }
 }
 
 function evaluate(){
-
  let score=0;
 
- for(const rank of '12345678'){
-  for(const file of 'abcdefgh'){
-
+ for(const rank of "12345678"){
+  for(const file of "abcdefgh"){
    const piece=game.get(file+rank);
    if(!piece)continue;
 
    let value=values[piece.type];
 
-   // Small positional bonus for occupying central squares.
-   const f='abcdefgh'.indexOf(file);
+   const f="abcdefgh".indexOf(file);
    const r=Number(rank)-1;
+
    const center=(3.5-Math.abs(3.5-f))+
                 (3.5-Math.abs(3.5-r));
 
-   if(piece.type==='p')value+=center*3;
-   if(['n','b'].includes(piece.type))value+=center*5;
+   if(piece.type==="p")value+=center*3;
+   if(["n","b"].includes(piece.type))value+=center*5;
 
-   score += piece.color==='b' ? value : -value;
+   score+=piece.color==="b"?value:-value;
   }
  }
 
@@ -301,18 +644,16 @@ function evaluate(){
 }
 
 function minimax(depth,alpha,beta){
-
- if(depth===0 || game.game_over()){
+ if(depth===0||game.game_over()){
   if(game.in_checkmate()){
-   return game.turn()==='b' ? -100000 : 100000;
+   return game.turn()==="b"?-100000:100000;
   }
   return evaluate();
  }
 
  const moves=game.moves({verbose:true});
 
- if(game.turn()==='b'){
-
+ if(game.turn()==="b"){
   let best=-Infinity;
 
   for(const move of moves){
@@ -327,9 +668,7 @@ function minimax(depth,alpha,beta){
   }
 
   return best;
-
  }else{
-
   let best=Infinity;
 
   for(const move of moves){
@@ -348,13 +687,11 @@ function minimax(depth,alpha,beta){
 }
 
 function chooseComputerMove(){
-
  const moves=game.moves({verbose:true});
  if(!moves.length)return null;
 
  const depth=Number(difficultyEl.value);
 
- // Easy: choose randomly from legal moves.
  if(depth===1){
   return moves[Math.floor(Math.random()*moves.length)];
  }
@@ -363,7 +700,6 @@ function chooseComputerMove(){
  let bestMoves=[];
 
  for(const move of moves){
-
   game.move(move);
   const score=minimax(depth-1,-Infinity,Infinity);
   game.undo();
@@ -382,8 +718,7 @@ function chooseComputerMove(){
 }
 
 function makeComputerMove(){
-
- if(!isComputerMode()||game.turn()!=='b'||game.game_over()){
+ if(!isComputerMode()||game.turn()!=="b"||game.game_over()){
   aiThinking=false;
   render();
   return;
@@ -395,50 +730,57 @@ function makeComputerMove(){
   game.move({
    from:move.from,
    to:move.to,
-   promotion:move.promotion||'q'
+   promotion:move.promotion||"q"
   });
  }
 
  aiThinking=false;
  aiTimer=null;
 
- noteEl.textContent='You are White. The computer is Black.';
+ noteEl.textContent="You are White. The computer is Black.";
  render();
 }
 
 // STATUS
 
 function updateStatus(){
-
- const sideToMove=game.turn()==='w'?'White':'Black';
- let msg=sideToMove+' to move';
+ const sideToMove=game.turn()==="w"?"White":"Black";
+ let msg=sideToMove+" to move";
 
  if(game.in_checkmate()){
-  msg='♚ CHECKMATE! '+(game.turn()==='w'?'Black':'White')+' wins!';
-  statusEl.style.borderColor='#ff3158';
-  statusEl.style.color='#ff6b86';
+  msg="♚ CHECKMATE! "+(game.turn()==="w"?"Black":"White")+" wins!";
+  statusEl.style.borderColor="#ff3158";
+  statusEl.style.color="#ff6b86";
 
  }else if(game.in_stalemate()){
-  msg='DRAW — Stalemate. No legal moves.';
-  statusEl.style.borderColor='#ff3158';
-  statusEl.style.color='#fff';
+  msg="DRAW — Stalemate. No legal moves.";
+  statusEl.style.borderColor="#ff3158";
+  statusEl.style.color="#fff";
 
  }else if(game.in_draw()){
-  msg='DRAW — The game has ended.';
-  statusEl.style.borderColor='#ff3158';
-  statusEl.style.color='#fff';
+  msg="DRAW — The game has ended.";
+  statusEl.style.borderColor="#ff3158";
+  statusEl.style.color="#fff";
 
  }else if(game.in_check()){
-  msg+=' — ⚠ CHECK! Protect your king!';
-  statusEl.style.borderColor='#ff3158';
-  statusEl.style.color='#ff6b86';
+  msg+=" — ⚠ CHECK! Protect your king!";
+  statusEl.style.borderColor="#ff3158";
+  statusEl.style.color="#ff6b86";
 
  }else{
-  statusEl.style.borderColor='#00eaff';
-  statusEl.style.color='#fff';
+  statusEl.style.borderColor="#00eaff";
+  statusEl.style.color="#fff";
  }
 
- if(aiThinking)msg='🤖 Computer is thinking...';
+ if(online.active){
+  msg=online.color.toUpperCase()+" • "+msg;
+
+  if(online.state && online.state.status==="waiting"){
+   msg="Waiting for opponent...";
+  }
+ }
+
+ if(aiThinking)msg="🤖 Computer is thinking...";
 
  statusEl.textContent=msg;
 }
@@ -452,18 +794,30 @@ function stopAI(){
 }
 
 function newGame(){
+ if(online.active){
+  onlineInfo.textContent=
+   "Leave online mode before starting a local game.";
+  return;
+ }
+
  stopAI();
  game.reset();
+
  selected=null;
  legalTargets=[];
- gameNumber++;
+
  noteEl.textContent=isComputerMode()
-  ?'You are White. The computer is Black.'
-  :'Two-player local chess. White and Black take turns.';
+  ?"You are White. The computer is Black."
+  :"Two-player local chess. White and Black take turns.";
+
  render();
 }
 
-document.getElementById('undo').onclick=()=>{
+document.getElementById("undo").onclick=()=>{
+ if(online.active){
+  onlineInfo.textContent="Undo is disabled in online multiplayer.";
+  return;
+ }
 
  stopAI();
 
@@ -471,9 +825,7 @@ document.getElementById('undo').onclick=()=>{
 
  game.undo();
 
- // In computer mode, undo the player's move too
- // if the computer has already responded.
- if(isComputerMode() && game.turn()==='b'){
+ if(isComputerMode()&&game.turn()==="b"){
   game.undo();
  }
 
@@ -482,25 +834,64 @@ document.getElementById('undo').onclick=()=>{
  render();
 };
 
-document.getElementById('restart').onclick=newGame;
+document.getElementById("restart").onclick=newGame;
 
-document.getElementById('flip').onclick=()=>{
+document.getElementById("flip").onclick=()=>{
  flipped=!flipped;
  render();
 };
 
 modeEl.onchange=()=>{
+ stopAI();
+ stopOnline();
+
+ selected=null;
+ legalTargets=[];
+
+ game.reset();
+
  difficultyBox.style.display=
-  isComputerMode()?'flex':'none';
- newGame();
+  isComputerMode()?"flex":"none";
+
+ onlinePanel.style.display=
+  isOnlineMode()?"block":"none";
+
+ document.getElementById("undo").disabled=isOnlineMode();
+ document.getElementById("restart").disabled=isOnlineMode();
+
+ roomInfo.textContent="";
+ roomCodeInput.value="";
+
+ if(isOnlineMode()){
+  noteEl.textContent="Create a room or join a friend's room.";
+  onlineInfo.textContent="Ready to connect!";
+ }else{
+  noteEl.textContent=isComputerMode()
+   ?"You are White. The computer is Black."
+   :"Two-player local chess. White and Black take turns.";
+ }
+
+ render();
 };
 
 difficultyEl.onchange=()=>{
  if(game.history().length===0)return;
- noteEl.textContent='Difficulty changed for the next computer move.';
+ noteEl.textContent="Difficulty changed for the next computer move.";
 };
 
-difficultyBox.style.display='flex';
+document.getElementById("createRoom").onclick=createOnlineRoom;
+document.getElementById("joinRoom").onclick=joinOnlineRoom;
+
+roomCodeInput.addEventListener("input",()=>{
+ roomCodeInput.value=roomCodeInput.value
+  .toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+});
+
+roomCodeInput.addEventListener("keydown",event=>{
+ if(event.key==="Enter")joinOnlineRoom();
+});
+
+difficultyBox.style.display="flex";
 render();
 </script>
 </body>
