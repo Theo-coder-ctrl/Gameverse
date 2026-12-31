@@ -110,6 +110,11 @@
     .auth-message.success { color:#70e6a1; }
     .small-link { border:0; background:none; color:#55baff; cursor:pointer; text-align:left; font-size:13px; }
     @media(max-width:600px) { header { flex-direction:column; } .account-area { justify-content:center; } .hero { padding-top:55px; } .auth-panel { padding:25px 20px; } }
+    html { scroll-behavior:smooth; }
+    .quick-nav { position:sticky; top:0; z-index:12; display:flex; justify-content:center; flex-wrap:wrap; gap:10px; padding:12px 7%; background:#080e20ee; border-bottom:1px solid #18345a; backdrop-filter:blur(10px); }
+    .quick-nav button { padding:11px 16px; border:1px solid #078cff; border-radius:9px; color:#fff; background:linear-gradient(135deg,#10264a,#251333); font-weight:800; cursor:pointer; transition:.2s; }
+    .quick-nav button:hover,.quick-nav button:focus-visible { background:#07549a; border-color:#00eaff; box-shadow:0 0 14px #008cff88; transform:translateY(-2px); outline:none; }
+    #missions,#avatar-shop { scroll-margin-top:76px; }
     .friend-panel {
   margin: 18px 0;
   padding: 20px;
@@ -222,6 +227,11 @@
       <button class="account-btn" id="logoutBtn" type="button" hidden>LOG OUT</button>
     </div>
   </header>
+  <nav class="quick-nav" aria-label="GAMEVERSE quick navigation">
+    <button type="button" data-scroll="missions">🎯 MISSIONS</button>
+    <button type="button" data-scroll="friends">👥 FRIENDS</button>
+    <button type="button" data-scroll="avatar-shop">🛍️ AVATAR SHOP</button>
+  </nav>
   <section class="section" id="friends">
   <h2>👥 GAMEVERSE FRIENDS</h2>
 
@@ -319,10 +329,10 @@
         </div>
         <div class="coin-balance" id="coinBalance">🪙 0 coins</div>
       </div>
-      <h3 style="margin:18px 0 12px;color:#00eaff">🎯 PLAYER MISSIONS</h3>
+      <h3 id="missions" style="margin:18px 0 12px;color:#00eaff;scroll-margin-top:76px">🎯 PLAYER MISSIONS</h3>
       <div class="mission-grid" id="missionGrid"></div>
       <p class="economy-status" id="missionStatus" role="status" aria-live="polite">Log in to save coins and mission progress.</p>
-      <h3 style="margin:24px 0 12px;color:#00eaff">🛍️ AVATAR SHOP</h3>
+      <h3 id="avatar-shop" style="margin:24px 0 12px;color:#00eaff;scroll-margin-top:76px">🛍️ AVATAR SHOP</h3>
       <div class="shop-grid" id="avatarShop"></div>
       <p class="economy-status" id="shopStatus" role="status" aria-live="polite">Purchase avatars with coins. Owned avatars stay on your account.</p>
     </section>
@@ -518,6 +528,12 @@
     const profileAvatarBtn = document.getElementById("profileAvatarBtn");
     const avatarPicker = document.getElementById("avatarPicker");
     const avatarOptions = document.getElementById("avatarOptions");
+    document.querySelectorAll(".quick-nav [data-scroll]").forEach(button => {
+      button.addEventListener("click", () => {
+        const target = document.getElementById(button.dataset.scroll);
+        if (target) target.scrollIntoView({ behavior:"smooth", block:"start" });
+      });
+    });
     let currentUser = null;
     let mode = "login";
     const defaultAvatar = "🎮";
@@ -946,6 +962,19 @@
         option.classList.toggle("selected", option.dataset.avatar === avatar);
       });
     }
+
+    const friendActionStatus = document.getElementById("friendActionStatus");
+    document.getElementById("sendFriendRequestBtn").addEventListener("click", () => {
+      const username = document.getElementById("friendUsernameInput").value.trim();
+      if (!currentUser) { friendActionStatus.textContent = "Please log in before sending a friend request."; return; }
+      if (!username) { friendActionStatus.textContent = "Enter your friend's username first."; return; }
+      friendActionStatus.textContent = "Friend requests are not connected yet. The Firebase friend-request backend still needs to be added.";
+    });
+    document.getElementById("refreshFriendsBtn").addEventListener("click", () => {
+      friendActionStatus.textContent = currentUser
+        ? "Friend list refresh is waiting for the Firebase friends backend."
+        : "Please log in to view friends.";
+    });
 
     profileAvatarBtn.addEventListener("click", () => avatarPicker.classList.toggle("show"));
     avatarOptions.addEventListener("click", event => {
