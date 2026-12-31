@@ -115,6 +115,15 @@
     .quick-nav button { padding:11px 16px; border:1px solid #078cff; border-radius:9px; color:#fff; background:linear-gradient(135deg,#10264a,#251333); font-weight:800; cursor:pointer; transition:.2s; }
     .quick-nav button:hover,.quick-nav button:focus-visible { background:#07549a; border-color:#00eaff; box-shadow:0 0 14px #008cff88; transform:translateY(-2px); outline:none; }
     #missions,#avatar-shop { scroll-margin-top:76px; }
+    /* Compact pop-up panels for the quick navigation buttons. */
+    body.mini-panel-open::before { content:""; position:fixed; inset:0; z-index:80; background:#02040bc9; backdrop-filter:blur(3px); }
+    #friends, #economy { display:none; position:fixed; z-index:81; left:50%; top:50%; transform:translate(-50%,-50%); width:min(900px,94vw); max-height:84vh; overflow:auto; padding:22px; margin:0; border:1px solid #078cff; border-radius:16px; background:linear-gradient(145deg,#0b1530,#101326); box-shadow:0 0 35px #007bff66; }
+    #friends.mini-panel-visible, #economy.mini-panel-visible { display:block; }
+    .mini-panel-head { display:flex; align-items:center; justify-content:space-between; gap:14px; position:sticky; top:-22px; z-index:2; padding:10px 0 14px; margin-bottom:10px; background:#0c1730; border-bottom:1px solid #263b60; }
+    .mini-panel-head h2 { margin:0; }
+    .mini-panel-close { flex:0 0 auto; width:38px; height:38px; border:1px solid #078cff; border-radius:9px; background:#14294a; color:#fff; font-size:23px; cursor:pointer; }
+    .mini-panel-close:hover { background:#a51c42; border-color:#ff5274; }
+    @media(max-width:600px) { #friends,#economy { width:96vw; max-height:88vh; padding:15px; } .mini-panel-head { top:-15px; } }
     .friend-panel {
   margin: 18px 0;
   padding: 20px;
@@ -528,12 +537,51 @@
     const profileAvatarBtn = document.getElementById("profileAvatarBtn");
     const avatarPicker = document.getElementById("avatarPicker");
     const avatarOptions = document.getElementById("avatarOptions");
+    const miniPanels = {
+      friends: document.getElementById("friends"),
+      missions: document.getElementById("economy"),
+      "avatar-shop": document.getElementById("economy")
+    };
+    function closeMiniPanels() {
+      document.querySelectorAll("#friends.mini-panel-visible, #economy.mini-panel-visible").forEach(panel => panel.classList.remove("mini-panel-visible"));
+      document.body.classList.remove("mini-panel-open");
+    }
+    Object.entries({friends:"👥 GAMEVERSE FRIENDS", economy:"🪙 MISSIONS & AVATAR SHOP"}).forEach(([id, headingText]) => {
+      const panel = document.getElementById(id);
+      if (!panel) return;
+      const heading = panel.querySelector("h2");
+      const head = document.createElement("div");
+      head.className = "mini-panel-head";
+      if (heading) head.appendChild(heading);
+      else { const title = document.createElement("h2"); title.textContent = headingText; head.appendChild(title); }
+      const close = document.createElement("button");
+      close.type = "button"; close.className = "mini-panel-close"; close.textContent = "×";
+      close.setAttribute("aria-label", "Close panel");
+      close.addEventListener("click", closeMiniPanels);
+      head.appendChild(close);
+      panel.insertBefore(head, panel.firstChild);
+    });
     document.querySelectorAll(".quick-nav [data-scroll]").forEach(button => {
       button.addEventListener("click", () => {
-        const target = document.getElementById(button.dataset.scroll);
-        if (target) target.scrollIntoView({ behavior:"smooth", block:"start" });
+        const key = button.dataset.scroll;
+        const panel = miniPanels[key];
+        if (!panel) return;
+        const wasOpen = panel.classList.contains("mini-panel-visible");
+        closeMiniPanels();
+        if (!wasOpen) {
+          panel.classList.add("mini-panel-visible");
+          document.body.classList.add("mini-panel-open");
+          if (key === "avatar-shop") document.getElementById("avatar-shop")?.scrollIntoView({block:"start"});
+          else if (key === "missions") document.getElementById("missions")?.scrollIntoView({block:"start"});
+        }
       });
     });
+    document.addEventListener("click", event => {
+      if (!document.body.classList.contains("mini-panel-open")) return;
+      if (event.target.closest("#friends, #economy, .quick-nav")) return;
+      closeMiniPanels();
+    });
+    document.addEventListener("keydown", event => { if (event.key === "Escape") closeMiniPanels(); });
     let currentUser = null;
     let mode = "login";
     const defaultAvatar = "🎮";
@@ -584,12 +632,24 @@
           const fill = document.createElement("span"); fill.style.width = `${(value / task.target) * 100}%`; track.appendChild(fill);
           const reward = document.createElement("p"); reward.className = "mission-reward"; reward.textContent = `🪙 ${task.reward} coins`;
           const button = document.createElement("button"); button.type = "button";
-          button.textContent = claimed ? "✓ CLAIMED" : complete ? "CLAIM REWARD" : "IN PROGRESS";
-          button.disabled = !currentUser || !complete || claimed;
-          button.addEventListener("click", () => claimMission(task.id));
+          button.textContent = !currentUser ? "LOG IN TO START" : claimed ? "✓ CLAIMED" : complete ? "CLAIM REWARD" : "IN PROGRESS";
+          button.disabled = Boolean(currentUser && (!complete || claimed));
+          button.addEventListener("click", () => {
+            if (!currentUser) {
+              openModal("login");
+              return;
+            }
+            claimMission(task.id);
+          });
           card.append(heading, desc, progressText, track, reward, button);
           missionGrid.appendChild(card);
         });
+      }
+      const missionStatus = document.getElementById("missionStatus");
+      if (missionStatus && !currentUser) {
+        missionStatus.textContent = "Log in to track missions and earn coins. Your progress is saved to your account.";
+      } else if (missionStatus && currentUser && progressReady && !missionStatus.dataset.hasNotice) {
+        missionStatus.textContent = "Play games and win matches to complete missions.";
       }
       const shop = document.getElementById("avatarShop");
       if (shop) {
@@ -889,6 +949,7 @@
       if (progress.plays >= 10) unlockAchievement("regular");
       if (progress.plays >= 25) unlockAchievement("veteran");
       renderAchievements();
+      renderEconomy();
     }
     let rewardAdRunning = false;
     const rewardButton = document.getElementById("watchRewardAdBtn");
@@ -938,6 +999,7 @@
       progress.wins = (progress.wins || 0) + 1;
       saveProgress(progress);
       renderAchievements();
+      renderEconomy();
       document.getElementById("missionStatus").textContent =
         `🏆 Victory recorded${gameName ? " in " + String(gameName).slice(0,40) : ""}! Check your missions.`;
     }
@@ -1112,6 +1174,7 @@
         signupOpenBtn.hidden = false;
         logoutBtn.hidden = true;
         setCloudStatus("☁️ Sign in to sync progress.");
+        renderEconomy();
       }
     });
   </script>
