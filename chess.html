@@ -153,9 +153,28 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 </main>
 
-<script>
-const game = new Chess();
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 
+import {
+  getAuth,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAaI-SFYtZJWemPyaKByexP78rOYXnIPeM",
+  authDomain: "gameverse-e442f.firebaseapp.com",
+  projectId: "gameverse-e442f",
+  storageBucket: "gameverse-e442f.firebasestorage.app",
+  messagingSenderId: "317187459802",
+  appId: "1:317187459802:web:e987710db3ad3920e633e3",
+  measurementId: "G-2E18SH7B0E"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+
+const game = new Chess();
 // IMPORTANT: This is your current Codespaces backend URL.
 // Replace it with your permanent Cloudflare Worker URL after deployment.
 const API_BASE =
