@@ -507,13 +507,44 @@
     document.getElementById("openFriendsBtn").addEventListener("click", showSocial);
     document.getElementById("profileChooseAvatar").addEventListener("click", () => { avatarPicker.classList.add("show"); avatarPicker.scrollIntoView({behavior:"smooth",block:"nearest"}); });
 
-    async function ensurePlayerProfile(user) {
-      const ref = doc(db, "users", user.uid);
-      const snap = await getDoc(ref);
-      if (!snap.exists()) {
-        const username = user.displayName || (user.email || "player").split("@")[0];
-        await setDoc(ref, { username, usernameLower: username.toLowerCase(), avatarId: getSavedAvatar(user), bio:"Ready to play!", createdAt:serverTimestamp() });
-      }
+   
+async function sendFriendRequest(toUid, username, button) {
+  if (!currentUser || toUid === currentUser.uid) return;
+
+  button.disabled = true;
+  button.textContent = "SENDING...";
+
+  const status = document.getElementById("searchStatus");
+
+  try {
+    // Send the request directly instead of running several
+    // preliminary Firestore queries that may be denied.
+    await addDoc(collection(db, "friendRequests"), {
+      from: currentUser.uid,
+      to: toUid,
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
+
+    button.textContent = "REQUEST SENT";
+    status.textContent = `Friend request sent to ${username}!`;
+
+  } catch (err) {
+    console.error("Friend request failed:", err);
+
+    button.disabled = false;
+    button.textContent = "ADD FRIEND";
+
+    if (err.code === "permission-denied") {
+      status.textContent =
+        "Permission denied. Your Firestore rules may be blocking friend requests.";
+    } else {
+      status.textContent =
+        `Could not send request: ${err.code || err.message || "Unknown error"}`;
+    }
+  }
+}
+    
       const data = (await getDoc(ref)).data();
       document.getElementById("profileName").textContent = data.username || user.displayName || "Player";
       document.getElementById("profileBigAvatar").textContent = data.avatarId || getSavedAvatar(user);
