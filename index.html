@@ -4,16 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GAMEVERSE | Play fun mini games anywhere</title>
-  <link rel="icon" type="image/png" href="./icons/icon-192.png">
-
-  <link rel="manifest" href="./manifest.webmanifest">
-  <meta name="theme-color" content="#050713">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="GAMEVERSE">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
-
+  <link rel="icon" type="image/png" href="./gameverse-logo.png">
   <style>
     * { margin:0; padding:0; box-sizing:border-box; }
     body { background:#050713; color:#fff; font-family:Arial,sans-serif; min-height:100vh; }
@@ -55,6 +46,21 @@
     .play-btn:hover { background:#007bff; box-shadow:0 0 15px #008cff; }
     footer { text-align:center; padding:30px; margin-top:50px; color:#78849e; border-top:1px solid #17233e; }
     .no-results { display:none; color:#ff5274; padding:20px 0; }
+
+    .achievement-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:18px 0 0; }
+    .achievement-summary { color:#9aaac5; font-size:13px; }
+    .achievement-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; }
+    .achievement-card { min-height:150px; padding:18px; border:1px solid #263b60; border-radius:12px; background:linear-gradient(145deg,#10182c,#0a1020); transition:.2s; }
+    .achievement-card.unlocked { border-color:#00baff; box-shadow:0 0 14px #008cff33; }
+    .achievement-icon { font-size:32px; margin-bottom:10px; filter:grayscale(1); opacity:.55; }
+    .achievement-card.unlocked .achievement-icon { filter:none; opacity:1; }
+    .achievement-card h3 { font-size:15px; margin-bottom:7px; }
+    .achievement-card p { color:#9aaac5; font-size:12px; line-height:1.45; }
+    .achievement-status { display:inline-block; margin-top:12px; color:#8390aa; font-size:11px; font-weight:bold; letter-spacing:.5px; }
+    .achievement-card.unlocked .achievement-status { color:#70e6a1; }
+    .achievement-notice { min-height:18px; margin-top:14px; color:#70e6a1; font-size:13px; }
+    .achievement-link { padding:10px 13px; border:1px solid #00aaff; border-radius:8px; color:#fff; background:#073c70; font-weight:bold; cursor:pointer; }
+
     .modal-backdrop { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; padding:20px; background:#02040bdc; }
     .modal-backdrop.show { display:flex; }
     .auth-panel { width:min(100%,430px); position:relative; padding:30px; background:#0c1428; border:1px solid #078cff; border-radius:16px; box-shadow:0 0 35px #007bff44; }
@@ -72,61 +78,15 @@
     .auth-message { min-height:18px; color:#ff9bb0; font-size:13px; line-height:1.4; }
     .auth-message.success { color:#70e6a1; }
     .small-link { border:0; background:none; color:#55baff; cursor:pointer; text-align:left; font-size:13px; }
-    .social-nav { display:flex; gap:8px; flex-wrap:wrap; margin:0 7%; padding-top:14px; }
-    .social-nav button,.social-action { border:1px solid #087fd1; background:#10182c; color:#fff; padding:10px 14px; border-radius:8px; cursor:pointer; }
-    .social-nav button:hover,.social-action:hover { border-color:#ff315d; box-shadow:0 0 12px #008cff55; }
-    .social-section { display:none; padding:28px 7%; }
-    .social-section.show { display:block; }
-    .social-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(245px,1fr)); gap:16px; }
-    .social-card { background:#0c1428; border:1px solid #17446d; border-radius:13px; padding:18px; box-shadow:0 0 18px #007bff18; }
-    .social-card h2,.social-card h3 { margin-bottom:12px; }
-    .profile-large { display:flex; align-items:center; gap:15px; }
-    .profile-large .big-avatar { display:grid; place-items:center; width:68px; height:68px; border-radius:50%; font-size:36px; background:#102c4d; border:2px solid #00baff; }
-    .social-card input,.social-card textarea { width:100%; margin:7px 0; padding:12px; border:1px solid #30466d; border-radius:8px; background:#050b1b; color:white; }
-    .social-list { display:grid; gap:9px; margin-top:12px; }
-    .social-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px; border:1px solid #203653; border-radius:9px; background:#0a1020; }
-    .social-item small { display:block; color:#92a5c3; margin-top:3px; }
-    .social-item .social-action { padding:7px 10px; font-size:12px; }
-    .chat-box { height:290px; overflow:auto; padding:10px; background:#050b1b; border:1px solid #203653; border-radius:9px; display:flex; flex-direction:column; gap:8px; }
-    .chat-bubble { max-width:82%; padding:9px 12px; border-radius:12px; background:#12375a; overflow-wrap:anywhere; }
-    .chat-bubble.mine { align-self:flex-end; background:#7d1638; }
-    .chat-bubble small { display:block; color:#c2d3e9; font-size:10px; margin-top:4px; }
-    .chat-compose { display:flex; gap:8px; margin-top:9px; }
-    .chat-compose input { flex:1; min-width:0; }
-    .muted-note { color:#91a3bf; font-size:12px; line-height:1.5; }
-    .social-status { min-height:18px; color:#91d8ff; font-size:13px; margin-top:8px; }
-
-    /* GAMEVERSE startup loading screen */
-    #gameverseLoader { position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center; padding:24px; background:radial-gradient(ellipse at 22% 45%,#06356a 0%,transparent 42%),radial-gradient(ellipse at 78% 55%,#4a0925 0%,transparent 42%),#050713; opacity:1; visibility:visible; transition:opacity .45s ease,visibility .45s ease; }
-    #gameverseLoader.is-hidden { opacity:0; visibility:hidden; pointer-events:none; }
-    .loader-content { width:min(360px,90vw); text-align:center; }
-    .loader-logo { width:min(190px,55vw); max-height:120px; object-fit:contain; filter:drop-shadow(0 0 15px #00aaffaa); margin-bottom:24px; }
-    .loader-title { color:#fff; font-size:clamp(27px,7vw,38px); font-weight:900; letter-spacing:2px; text-shadow:0 0 16px #008cff; }
-    .loader-title span { color:#ff2858; text-shadow:0 0 16px #ff174f; }
-    .loader-subtitle { color:#a9bad5; font-size:13px; margin:12px 0 22px; }
-    .loader-track { height:7px; width:100%; overflow:hidden; border-radius:20px; background:#17233e; border:1px solid #244b77; box-shadow:0 0 12px #007bff44; }
-    .loader-progress { width:38%; height:100%; border-radius:20px; background:linear-gradient(90deg,#007bff,#00eaff,#ff2858); box-shadow:0 0 12px #00aaff; animation:gameverseLoad 1.15s ease-in-out infinite; }
-    .loader-status { color:#91cfff; font-size:11px; margin-top:12px; letter-spacing:1px; }
-    @keyframes gameverseLoad { 0% { transform:translateX(-110%); } 100% { transform:translateX(290%); } }
-    @media (prefers-reduced-motion:reduce) { .loader-progress { animation:none; width:100%; } #gameverseLoader { transition:none; } }
-
     @media(max-width:600px) { header { flex-direction:column; } .account-area { justify-content:center; } .hero { padding-top:55px; } .auth-panel { padding:25px 20px; } }
   </style>
 </head>
 <body>
-  <div id="gameverseLoader" role="status" aria-live="polite" aria-label="Loading GAMEVERSE">
-    <div class="loader-content">
-      <img class="loader-logo" src="./gameverse-logo.png" alt="GAMEVERSE">
-      <div class="loader-title">GAME<span>VERSE</span></div>
-      <p class="loader-subtitle">One Arcade. Endless Adventures.</p>
-      <div class="loader-track"><div class="loader-progress"></div></div>
-      <p class="loader-status">LOADING YOUR GAMEVERSE...</p>
-    </div>
-  </div>
   <header>
     <img src="./gameverse-logo.png" alt="GAMEVERSE Logo" class="logo">
     <div class="account-area">
       <span id="welcomeUser"></span>
+      <button class="account-btn" id="achievementsOpenBtn" type="button">🏆 ACHIEVEMENTS</button>
       <button class="profile-avatar" id="profileAvatarBtn" type="button" aria-label="Choose profile avatar" title="Choose profile avatar" hidden>🎮</button>
       <button class="account-btn" id="loginOpenBtn" type="button">LOG IN</button>
       <button class="account-btn primary" id="signupOpenBtn" type="button">SIGN UP</button>
@@ -159,47 +119,6 @@
     </div>
   </section>
 
-  <nav class="social-nav" id="socialNav" hidden aria-label="GAMEVERSE community">
-    <button type="button" id="openProfileBtn">MY PROFILE</button>
-    <button type="button" id="openFriendsBtn">FRIENDS & CHAT</button>
-  </nav>
-
-  <section class="social-section" id="socialSection">
-    <div class="social-grid">
-      <article class="social-card">
-        <h2>PLAYER PROFILE</h2>
-        <div class="profile-large"><div class="big-avatar" id="profileBigAvatar">🎮</div><div><h3 id="profileName">Player</h3><p class="muted-note">GAMEVERSE PLAYER</p></div></div>
-        <p class="muted-note" style="margin-top:14px">Your player identity and avatar.</p>
-        <button class="social-action" id="profileChooseAvatar" type="button">CHANGE AVATAR</button>
-      </article>
-      <article class="social-card">
-        <h2>FIND PLAYERS</h2>
-        <p class="muted-note">Search by exact GAMEVERSE username.</p>
-        <input id="playerSearchInput" maxlength="24" placeholder="Enter username" autocomplete="off">
-        <button class="social-action" id="playerSearchBtn" type="button">SEARCH PLAYERS</button>
-        <div class="social-list" id="playerSearchResults"></div>
-        <p class="social-status" id="searchStatus"></p>
-      </article>
-      <article class="social-card">
-        <h2>FRIEND REQUESTS</h2>
-        <div class="social-list" id="incomingRequests"><p class="muted-note">No requests loaded yet.</p></div>
-        <h3 style="margin-top:18px">YOUR FRIENDS</h3>
-        <div class="social-list" id="friendsList"><p class="muted-note">No friends loaded yet.</p></div>
-      </article>
-      <article class="social-card">
-        <h2 id="chatHeading">FRIENDS CHAT</h2>
-        <p class="muted-note" id="chatHint">Choose a friend to open a private chat.</p>
-        <div class="chat-box" id="chatMessages" aria-live="polite"></div>
-        <form class="chat-compose" id="chatForm">
-          <input id="chatInput" maxlength="1000" placeholder="Write a message..." autocomplete="off" disabled>
-          <button class="social-action" id="sendChatBtn" type="submit" disabled>SEND</button>
-        </form>
-        <p class="social-status" id="chatStatus"></p>
-        <p class="muted-note" style="margin-top:10px">Only accepted friends can chat. Don't share personal information. You can block or report players.</p>
-      </article>
-    </div>
-  </section>
-
   <section class="section" id="categories">
     <h2>⚡ GAME CATEGORIES</h2>
     <div class="categories">
@@ -212,40 +131,57 @@
     </div>
   </section>
 
+  <section class="section" id="achievements">
+    <h2>🏆 PLAYER ACHIEVEMENTS</h2>
+    <p class="achievement-summary" id="achievementSummary">Log in to save your achievements and progress.</p>
+    <div class="achievement-toolbar">
+      <span class="achievement-summary" id="achievementCount">0 / 5 badges unlocked</span>
+      <button class="achievement-link" id="achievementRefreshBtn" type="button">REFRESH BADGES</button>
+    </div>
+    <div class="achievement-grid" id="achievementGrid" style="margin-top:16px">
+      <article class="achievement-card" data-achievement="first-game"><div class="achievement-icon">🎮</div><h3>First Steps</h3><p>Launch your first GAMEVERSE game.</p><span class="achievement-status">🔒 LOCKED</span></article>
+      <article class="achievement-card" data-achievement="explorer"><div class="achievement-icon">🧭</div><h3>Explorer</h3><p>Try 3 different games.</p><span class="achievement-status">🔒 LOCKED</span></article>
+      <article class="achievement-card" data-achievement="regular"><div class="achievement-icon">🔥</div><h3>Arcade Regular</h3><p>Launch games 10 times.</p><span class="achievement-status">🔒 LOCKED</span></article>
+      <article class="achievement-card" data-achievement="veteran"><div class="achievement-icon">⭐</div><h3>GAMEVERSE Veteran</h3><p>Launch games 25 times.</p><span class="achievement-status">🔒 LOCKED</span></article>
+      <article class="achievement-card" data-achievement="all-star"><div class="achievement-icon">🏅</div><h3>All-Star</h3><p>Try 5 different GAMEVERSE games.</p><span class="achievement-status">🔒 LOCKED</span></article>
+    </div>
+    <p class="achievement-notice" id="achievementNotice" aria-live="polite"></p>
+  </section>
+
   <section class="section" id="games">
     <h2>🔥 POPULAR GAMES</h2>
     <div class="games" id="gameList">
       <div class="game-card" data-name="space adventure" data-category="action">
         <div class="game-image">🚀</div><h3>Space Adventure</h3><p>Explore the galaxy!</p>
-        <button class="play-btn" onclick="location.href='space-invaders.html'">PLAY NOW</button>
+        <button class="play-btn" onclick="startGame('space adventure','space-invaders.html')">PLAY NOW</button>
       </div>
       <div class="game-card" data-name="neon car racing" data-category="racing">
         <div class="game-image">🏎️</div><h3>NEON CAR RACING</h3><p>Dodge traffic and beat your high score!</p>
-        <button class="play-btn" onclick="location.href='car-racing.html'">PLAY NOW</button>
+        <button class="play-btn" onclick="startGame('neon car racing','car-racing.html')">PLAY NOW</button>
       </div>
       <div class="game-card" data-name="tic tac toe" data-category="puzzle">
         <div class="game-image">❌⭕</div><h3>TIC-TAC-TOE</h3><p>Challenge a friend in this classic game!</p>
-        <button class="play-btn" onclick="location.href='tic-tac-toe.html'">PLAY NOW</button>
+        <button class="play-btn" onclick="startGame('tic tac toe','tic-tac-toe.html')">PLAY NOW</button>
       </div>
       <div class="game-card" data-name="basketball shooter" data-category="sports">
         <div class="game-image">🏀</div><h3>BASKETBALL SHOOTER</h3><p>Take your shots and beat the high score!</p>
-        <button class="play-btn" onclick="location.href='basketball.html'">PLAY NOW</button>
+        <button class="play-btn" onclick="startGame('basketball shooter','basketball.html')">PLAY NOW</button>
       </div>
       <div class="game-card" data-name="snake" data-category="arcade">
         <div class="game-image">🐍</div><h3>NEON SNAKE</h3><p>Eat the food, grow longer and beat your high score!</p>
-        <button class="play-btn" onclick="location.href='snake.html'">PLAY NOW</button>
+        <button class="play-btn" onclick="startGame('snake','snake.html')">PLAY NOW</button>
       </div>
       <div class="game-card" data-name="brick breaker" data-category="arcade">
         <div class="game-image">🧱</div><h3>NEON BRICK BREAKER</h3><p>Destroy neon bricks and beat every level!</p>
-        <button class="play-btn" onclick="location.href='brick-breaker.html'">PLAY NOW</button>
+        <button class="play-btn" onclick="startGame('brick breaker','brick-breaker.html')">PLAY NOW</button>
       </div>
       <div class="game-card" data-name="memory match" data-category="puzzle">
         <div class="game-image">🧠</div><h3>MEMORY MATCH</h3><p>Test your memory and match all the pairs!</p>
-        <button class="play-btn" onclick="location.href='memory-match.html'">PLAY NOW</button>
+        <button class="play-btn" onclick="startGame('memory match','memory-match.html')">PLAY NOW</button>
       </div>
       <div class="game-card" data-name="chess" data-category="puzzle">
         <div class="game-image">♟️</div><h3>CHESS</h3><p>Fun competitive chess game to play with friends.</p>
-        <button class="play-btn" onclick="location.href='chess.html'">PLAY NOW</button>
+        <button class="play-btn" onclick="startGame('chess','chess.html')">PLAY NOW</button>
       </div>
     </div>
     <p class="no-results" id="noResults">No games found. Try another search!</p>
@@ -274,20 +210,24 @@
   </div>
 
   <script>
-    function hideGameverseLoader() {
-      const loader = document.getElementById("gameverseLoader");
-      if (!loader || loader.dataset.dismissed === "true") return;
-      loader.dataset.dismissed = "true";
-      loader.classList.add("is-hidden");
-      window.setTimeout(() => loader.remove(), 550);
-    }
-    // Safety fallback if Firebase or the network takes too long to initialize.
-    window.setTimeout(hideGameverseLoader, 10000);
-
     const gameCards = [...document.querySelectorAll(".game-card")];
     const searchInput = document.getElementById("searchInput");
     const noResults = document.getElementById("noResults");
     let selectedCategory = "all";
+
+    window.startGame = function(gameName, page) {
+      if (window.GAMEVERSE && typeof window.GAMEVERSE.recordGameLaunch === "function") {
+        window.GAMEVERSE.recordGameLaunch(gameName);
+      }
+      location.href = page;
+    };
+    document.getElementById("achievementsOpenBtn").addEventListener("click", () => {
+      document.getElementById("achievements").scrollIntoView({ behavior:"smooth" });
+    });
+    document.getElementById("achievementRefreshBtn").addEventListener("click", () => {
+      if (window.GAMEVERSE && window.GAMEVERSE.refreshAchievements) window.GAMEVERSE.refreshAchievements();
+    });
+
 
     function updateGames() {
       const query = searchInput.value.trim().toLowerCase();
@@ -331,10 +271,6 @@
       getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
       signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import {
-      getFirestore, doc, getDoc, setDoc, addDoc, collection, query, where,
-      getDocs, onSnapshot, updateDoc, serverTimestamp, writeBatch, orderBy, limit
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const config = {
       apiKey: "AIzaSyAaI-SFYtZJWemPyaKByexP78rOYXnIPeM",
@@ -347,7 +283,6 @@
     };
     const app = initializeApp(config);
     const auth = getAuth(app);
-    const db = getFirestore(app);
 
     const modal = document.getElementById("authModal");
     const form = document.getElementById("authForm");
@@ -372,6 +307,79 @@
     let mode = "login";
     const defaultAvatar = "🎮";
 
+    const achievementDefinitions = [
+      { id:"first-game", title:"First Steps", icon:"🎮", description:"Launch your first GAMEVERSE game." },
+      { id:"explorer", title:"Explorer", icon:"🧭", description:"Try 3 different games." },
+      { id:"regular", title:"Arcade Regular", icon:"🔥", description:"Launch games 10 times." },
+      { id:"veteran", title:"GAMEVERSE Veteran", icon:"⭐", description:"Launch games 25 times." },
+      { id:"all-star", title:"All-Star", icon:"🏅", description:"Try 5 different GAMEVERSE games." }
+    ];
+    function achievementKey(user) { return `gameverse-achievements-${user.uid}`; }
+    function emptyProgress() { return { plays:0, games:[], unlocked:{} }; }
+    function readProgress() {
+      if (!currentUser) return emptyProgress();
+      try {
+        const saved = JSON.parse(localStorage.getItem(achievementKey(currentUser)) || "null");
+        return saved && typeof saved === "object" ? {
+          plays:Number(saved.plays) || 0,
+          games:Array.isArray(saved.games) ? saved.games : [],
+          unlocked:saved.unlocked && typeof saved.unlocked === "object" ? saved.unlocked : {}
+        } : emptyProgress();
+      } catch { return emptyProgress(); }
+    }
+    function saveProgress(progress) {
+      if (currentUser) localStorage.setItem(achievementKey(currentUser), JSON.stringify(progress));
+    }
+    function renderAchievements() {
+      const progress = readProgress();
+      let unlockedCount = 0;
+      document.querySelectorAll(".achievement-card").forEach(card => {
+        const id = card.dataset.achievement;
+        const unlocked = Boolean(progress.unlocked[id]);
+        if (unlocked) unlockedCount++;
+        card.classList.toggle("unlocked", unlocked);
+        const status = card.querySelector(".achievement-status");
+        status.textContent = unlocked ? "✓ UNLOCKED" : "🔒 LOCKED";
+      });
+      document.getElementById("achievementCount").textContent = `${unlockedCount} / ${achievementDefinitions.length} badges unlocked`;
+      document.getElementById("achievementSummary").textContent = currentUser
+        ? `${progress.plays} game launches • ${progress.games.length} different games tried`
+        : "Log in to save your achievements and progress.";
+    }
+    function unlockAchievement(id, message) {
+      if (!currentUser) return false;
+      const definition = achievementDefinitions.find(item => item.id === id);
+      if (!definition) return false;
+      const progress = readProgress();
+      if (progress.unlocked[id]) return false;
+      progress.unlocked[id] = Date.now();
+      saveProgress(progress);
+      renderAchievements();
+      document.getElementById("achievementNotice").textContent = `🏆 Badge unlocked: ${definition.title}${message ? " — " + message : "!"}`;
+      return true;
+    }
+    function recordGameLaunch(gameName) {
+      if (!currentUser) return;
+      const progress = readProgress();
+      const normalized = String(gameName || "game").trim().toLowerCase();
+      progress.plays++;
+      if (normalized && !progress.games.includes(normalized)) progress.games.push(normalized);
+      saveProgress(progress);
+      if (progress.plays >= 1) unlockAchievement("first-game");
+      if (progress.games.length >= 3) unlockAchievement("explorer");
+      if (progress.games.length >= 5) unlockAchievement("all-star");
+      if (progress.plays >= 10) unlockAchievement("regular");
+      if (progress.plays >= 25) unlockAchievement("veteran");
+      renderAchievements();
+    }
+    window.GAMEVERSE = {
+      recordGameLaunch,
+      unlockAchievement,
+      refreshAchievements: renderAchievements
+    };
+    renderAchievements();
+
+
     function avatarStorageKey(user) { return `gameverse-avatar-${user.uid}`; }
     function getSavedAvatar(user) { return localStorage.getItem(avatarStorageKey(user)) || defaultAvatar; }
     function renderAvatar(user) {
@@ -389,9 +397,6 @@
       if (!option || !currentUser) return;
       localStorage.setItem(avatarStorageKey(currentUser), option.dataset.avatar);
       renderAvatar(currentUser);
-      const profileRef = doc(db, "users", currentUser.uid);
-      setDoc(profileRef, { avatarId: option.dataset.avatar }, { merge: true }).catch(err => console.error("Avatar save failed", err));
-      document.getElementById("profileBigAvatar").textContent = option.dataset.avatar;
       avatarPicker.classList.remove("show");
     });
     document.addEventListener("click", event => {
@@ -447,10 +452,6 @@
           if (username.length < 2) throw new Error("Please choose a username with at least 2 characters.");
           const credential = await createUserWithEmailAndPassword(auth, email, password);
           await updateProfile(credential.user, { displayName: username });
-          await setDoc(doc(db, "users", credential.user.uid), {
-            username, usernameLower: username.toLowerCase(), avatarId: defaultAvatar,
-            bio: "Ready to play!", createdAt: serverTimestamp()
-          });
           showMessage("Account created! Welcome to GAMEVERSE.", true);
         } else {
           await signInWithEmailAndPassword(auth, email, password);
@@ -490,256 +491,17 @@
       catch { alert("Could not log out. Please try again."); }
     });
 
-    // GAMEVERSE community: profiles, friend requests and friends-only chat.
-    const socialSection = document.getElementById("socialSection");
-    const socialNav = document.getElementById("socialNav");
-    const playerSearchInput = document.getElementById("playerSearchInput");
-    const playerSearchResults = document.getElementById("playerSearchResults");
-    const incomingRequests = document.getElementById("incomingRequests");
-    const friendsList = document.getElementById("friendsList");
-    const chatMessages = document.getElementById("chatMessages");
-    let stopRequests = null, stopFriends = null, stopMessages = null;
-    let activeFriend = null, activeChatId = null;
-    const blockedIds = new Set();
-    const safeText = value => String(value || "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-    function showSocial() { socialSection.classList.add("show"); socialSection.scrollIntoView({behavior:"smooth",block:"start"}); }
-    document.getElementById("openProfileBtn").addEventListener("click", showSocial);
-    document.getElementById("openFriendsBtn").addEventListener("click", showSocial);
-    document.getElementById("profileChooseAvatar").addEventListener("click", () => { avatarPicker.classList.add("show"); avatarPicker.scrollIntoView({behavior:"smooth",block:"nearest"}); });
-
-   
-async function sendFriendRequest(toUid, username, button) {
-  if (!currentUser || toUid === currentUser.uid) return;
-
-  button.disabled = true;
-  button.textContent = "SENDING...";
-
-  const status = document.getElementById("searchStatus");
-
-  try {
-    // Send the request directly instead of running several
-    // preliminary Firestore queries that may be denied.
-    await addDoc(collection(db, "friendRequests"), {
-      from: currentUser.uid,
-      to: toUid,
-      status: "pending",
-      createdAt: serverTimestamp()
-    });
-
-    button.textContent = "REQUEST SENT";
-    status.textContent = `Friend request sent to ${username}!`;
-
-  } catch (err) {
-    console.error("Friend request failed:", err);
-
-    button.disabled = false;
-    button.textContent = "ADD FRIEND";
-
-    if (err.code === "permission-denied") {
-      status.textContent =
-        "Permission denied. Your Firestore rules may be blocking friend requests.";
-    } else {
-      status.textContent =
-        `Could not send request: ${err.code || err.message || "Unknown error"}`;
-    }
-  }
-}
-    
-      const data = (await getDoc(ref)).data();
-      document.getElementById("profileName").textContent = data.username || user.displayName || "Player";
-      document.getElementById("profileBigAvatar").textContent = data.avatarId || getSavedAvatar(user);
-      if (data.avatarId) localStorage.setItem(avatarStorageKey(user), data.avatarId);
-      renderAvatar(user);
-    }
-
-    async function searchPlayers() {
-      if (!currentUser) return;
-      const term = playerSearchInput.value.trim().toLowerCase();
-      const status = document.getElementById("searchStatus");
-      playerSearchResults.innerHTML = "";
-      if (term.length < 2) { status.textContent = "Enter at least 2 characters."; return; }
-      status.textContent = "Searching...";
-      try {
-        const q = query(collection(db,"users"), where("usernameLower","==",term), limit(10));
-        const snap = await getDocs(q);
-        const results = snap.docs.filter(d => d.id !== currentUser.uid && !blockedIds.has(d.id));
-        status.textContent = results.length ? `${results.length} player(s) found.` : "No player found with that exact username.";
-        results.forEach(d => {
-          const u = d.data(); const row = document.createElement("div"); row.className="social-item";
-          const label = document.createElement("span"); label.textContent = `${u.avatarId || "🎮"} ${u.username || "Player"}`;
-          const btn = document.createElement("button"); btn.className="social-action"; btn.textContent="ADD FRIEND";
-          btn.addEventListener("click", () => sendFriendRequest(d.id, u.username || "Player", btn));
-          row.append(label,btn); playerSearchResults.append(row);
-        });
-      } catch (err) { status.textContent = "Search failed. Check your Firestore rules and connection."; console.error(err); }
-    }
-    document.getElementById("playerSearchBtn").addEventListener("click", searchPlayers);
-    playerSearchInput.addEventListener("keydown", e => { if(e.key === "Enter") searchPlayers(); });
-
-    async function sendFriendRequest(toUid, username, button) {
-      if (!currentUser || toUid === currentUser.uid) return;
-      button.disabled = true;
-      try {
-        const existing = await getDocs(query(collection(db,"friendRequests"), where("from","==",currentUser.uid), where("to","==",toUid), where("status","==","pending")));
-        if (!existing.empty) { button.textContent="REQUEST SENT"; return; }
-        // Do not getDoc() a friendship document that may not exist:
-        // Firestore rules cannot authorize reading a missing document through
-        // a participants-based rule. Query only friendships involving this user.
-        const myFriendships = await getDocs(query(
-          collection(db,"friendships"),
-          where("participants","array-contains",currentUser.uid)
-        ));
-        const alreadyFriends = myFriendships.docs.some(item =>
-          (item.data().participants || []).includes(toUid)
-        );
-        if (alreadyFriends) { button.textContent="ALREADY FRIENDS"; return; }
-
-        // Also avoid sending a duplicate request if the other player already
-        // sent one that is waiting for this user to accept.
-        const incoming = await getDocs(query(
-          collection(db,"friendRequests"),
-          where("from","==",toUid),
-          where("to","==",currentUser.uid),
-          where("status","==","pending")
-        ));
-        if (!incoming.empty) {
-          button.textContent="THEY REQUESTED YOU";
-          return;
-        }
-        await addDoc(collection(db,"friendRequests"), {
-          from:currentUser.uid,
-          to:toUid,
-          status:"pending",
-          createdAt:serverTimestamp()
-        });
-        button.textContent="REQUEST SENT";
-      } catch(err) {
-        button.disabled=false;
-        button.textContent="TRY AGAIN";
-        console.error("Friend request failed:", err);
-        const status = document.getElementById("searchStatus");
-        status.textContent = err.code === "permission-denied"
-          ? "Firebase denied this request. Check that the latest Firestore rules were published."
-          : `Could not send request (${err.code || "unknown error"}). Check your connection and try again.`;
-      }
-    }
-
-    function listenToRequests() {
-      if (stopRequests) stopRequests();
-      const q = query(collection(db,"friendRequests"), where("to","==",currentUser.uid), where("status","==","pending"));
-      stopRequests = onSnapshot(q, async snap => {
-        incomingRequests.innerHTML = "";
-        if (snap.empty) { incomingRequests.innerHTML='<p class="muted-note">No pending friend requests.</p>'; return; }
-        for (const item of snap.docs) {
-          const req=item.data(); let name="GAMEVERSE player", avatar="🎮";
-          try { const u=await getDoc(doc(db,"users",req.from)); if(u.exists()){name=u.data().username||name;avatar=u.data().avatarId||avatar;} } catch {}
-          const row=document.createElement("div"); row.className="social-item";
-          const label=document.createElement("span"); label.textContent=`${avatar} ${name}`;
-          const accept=document.createElement("button"); accept.className="social-action"; accept.textContent="ACCEPT";
-          accept.addEventListener("click",()=>acceptRequest(item.id,req.from,accept));
-          const decline=document.createElement("button"); decline.className="social-action"; decline.textContent="DECLINE";
-          decline.addEventListener("click",async()=>{try{await updateDoc(doc(db,"friendRequests",item.id),{status:"declined"});}catch(e){console.error(e);}});
-          const actions=document.createElement("span"); actions.append(accept,decline); row.append(label,actions); incomingRequests.append(row);
-        }
-      }, err => { incomingRequests.textContent="Could not load requests. Check Firestore rules."; console.error(err); });
-    }
-
-    async function acceptRequest(requestId, fromUid, button) {
-      button.disabled=true;
-      try {
-        const ids=[currentUser.uid,fromUid].sort(); const friendshipId=ids.join("_");
-        const batch=writeBatch(db);
-        batch.update(doc(db,"friendRequests",requestId),{status:"accepted"});
-        batch.set(doc(db,"friendships",friendshipId),{participants:ids,requestId,createdAt:serverTimestamp()});
-        await batch.commit();
-      } catch(err) { button.disabled=false; alert("Could not accept this request. Please check your Firestore rules."); console.error(err); }
-    }
-
-    function listenToFriends() {
-      if(stopFriends) stopFriends();
-      const q=query(collection(db,"friendships"),where("participants","array-contains",currentUser.uid));
-      stopFriends=onSnapshot(q,async snap=>{
-        friendsList.innerHTML="";
-        if(snap.empty){friendsList.innerHTML='<p class="muted-note">No friends yet. Search for a player to add.</p>';return;}
-        for(const item of snap.docs){
-          const data=item.data(); const friendUid=(data.participants||[]).find(id=>id!==currentUser.uid); if(!friendUid || blockedIds.has(friendUid)) continue;
-          try {
-            const userSnap=await getDoc(doc(db,"users",friendUid)); if(!userSnap.exists()) continue;
-            const u=userSnap.data(); const row=document.createElement("div");row.className="social-item";
-            const label=document.createElement("span");label.textContent=`${u.avatarId||"🎮"} ${u.username||"Player"}`;
-            const chat=document.createElement("button");chat.className="social-action";chat.textContent="CHAT";
-            chat.addEventListener("click",()=>openFriendChat(friendUid,u.username||"Player",item.id));
-            const block=document.createElement("button");block.className="social-action";block.textContent="BLOCK";
-            block.addEventListener("click",()=>blockPlayer(friendUid,u.username||"Player"));
-            const report=document.createElement("button");report.className="social-action";report.textContent="REPORT";
-            report.addEventListener("click",()=>reportPlayer(friendUid,u.username||"Player"));
-            const actions=document.createElement("span");actions.append(chat,block,report);row.append(label,actions);friendsList.append(row);
-          } catch(e){console.error(e);}
-        }
-      },err=>{friendsList.textContent="Could not load friends. Check Firestore rules.";console.error(err);});
-    }
-
-    async function blockPlayer(uid, username) {
-      if(!confirm(`Block ${username}? They will no longer be able to chat with you.`)) return;
-      try { await setDoc(doc(db,"users",currentUser.uid,"blocked",uid),{createdAt:serverTimestamp()}); blockedIds.add(uid); if(activeFriend===uid) closeChat(); listenToFriends(); }
-      catch(e){alert("Could not block this player. Check Firestore rules.");console.error(e);}
-    }
-    async function reportPlayer(uid, username) {
-      const reason=prompt(`Briefly explain why you are reporting ${username}. Do not include private information.`);
-      if(!reason || !reason.trim()) return;
-      try { await addDoc(collection(db,"reports"),{reporterId:currentUser.uid,targetUid:uid,reason:reason.trim().slice(0,500),createdAt:serverTimestamp(),status:"new"}); alert("Report submitted. Thank you for helping keep GAMEVERSE safe."); }
-      catch(e){alert("Could not submit the report. Check Firestore rules.");console.error(e);}
-    }
-
-    async function openFriendChat(uid, username, friendshipId) {
-      if(stopMessages) stopMessages();
-      activeFriend=uid; activeChatId=`chat_${friendshipId}`;
-      document.getElementById("chatHeading").textContent=`CHAT WITH ${username.toUpperCase()}`;
-      document.getElementById("chatHint").textContent="Private chat with your accepted friend.";
-      document.getElementById("chatInput").disabled=false;document.getElementById("sendChatBtn").disabled=false;
-      chatMessages.innerHTML="<p class='muted-note'>Loading messages...</p>";
-      const chatRef=doc(db,"chats",activeChatId);
-      try {
-        const snap=await getDoc(chatRef);
-        if(!snap.exists()) await setDoc(chatRef,{participants:[currentUser.uid,uid].sort(),friendshipId,createdAt:serverTimestamp()});
-        const q=query(collection(db,"chats",activeChatId,"messages"),orderBy("createdAt","asc"),limit(100));
-        stopMessages=onSnapshot(q,messages=>{
-          chatMessages.innerHTML="";
-          if(messages.empty) chatMessages.innerHTML="<p class='muted-note'>Say hello to start the conversation.</p>";
-          messages.forEach(m=>{const d=m.data();const bubble=document.createElement("div");bubble.className="chat-bubble"+(d.senderId===currentUser.uid?" mine":"");const body=document.createElement("span");body.textContent=d.text||"";bubble.append(body);chatMessages.append(bubble);});
-          chatMessages.scrollTop=chatMessages.scrollHeight;
-        },err=>{chatMessages.textContent="Chat unavailable. Check Firestore rules.";console.error(err);});
-      } catch(err) { chatMessages.textContent="Could not open chat. Confirm you are still friends and check Firestore rules.";console.error(err); }
-    }
-    function closeChat(){if(stopMessages)stopMessages();stopMessages=null;activeFriend=null;activeChatId=null;document.getElementById("chatInput").disabled=true;document.getElementById("sendChatBtn").disabled=true;chatMessages.innerHTML="";document.getElementById("chatHint").textContent="Choose a friend to open a private chat.";}
-    document.getElementById("chatForm").addEventListener("submit",async e=>{
-      e.preventDefault();const input=document.getElementById("chatInput");const value=input.value.trim();if(!value||!activeChatId||!activeFriend)return;
-      const send=document.getElementById("sendChatBtn");send.disabled=true;
-      try { await addDoc(collection(db,"chats",activeChatId,"messages"),{senderId:currentUser.uid,text:value,createdAt:serverTimestamp()});input.value="";document.getElementById("chatStatus").textContent="Sent"; }
-      catch(err){document.getElementById("chatStatus").textContent="Message could not be sent. Check chat permissions.";console.error(err);}
-      finally{send.disabled=false;}
-    });
-
-    onAuthStateChanged(auth, async user => {
+    onAuthStateChanged(auth, user => {
       currentUser = user;
+      renderAchievements();
       if (user) {
         welcomeUser.textContent = `Hi, ${user.displayName || user.email.split("@")[0]}!`;
-        socialNav.hidden = false;
-        try {
-          await ensurePlayerProfile(user);
-          const blockedSnap = await getDocs(collection(db,"users",user.uid,"blocked"));
-          blockedSnap.forEach(item => blockedIds.add(item.id));
-          listenToRequests(); listenToFriends();
-        }
-        catch(err) { console.error("GAMEVERSE profile setup failed",err); document.getElementById("chatStatus").textContent="Profile setup failed. Check Firestore rules."; }
         renderAvatar(user);
         profileAvatarBtn.hidden = false;
         loginOpenBtn.hidden = true;
         signupOpenBtn.hidden = true;
         logoutBtn.hidden = false;
       } else {
-        if(stopRequests) stopRequests(); if(stopFriends) stopFriends(); closeChat(); blockedIds.clear();
-        socialNav.hidden = true; socialSection.classList.remove("show");
         welcomeUser.textContent = "";
         profileAvatarBtn.hidden = true;
         avatarPicker.classList.remove("show");
@@ -747,19 +509,7 @@ async function sendFriendRequest(toUid, username, button) {
         signupOpenBtn.hidden = false;
         logoutBtn.hidden = true;
       }
-      // Dismiss the splash screen after Firebase has restored the sign-in state.
-      window.setTimeout(hideGameverseLoader, 650);
     });
-  </script>
-
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(error => {
-          console.warn("GAMEVERSE offline support could not be registered:", error);
-        });
-      });
-    }
   </script>
 </body>
 </html>
