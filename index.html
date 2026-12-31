@@ -632,14 +632,29 @@
           const fill = document.createElement("span"); fill.style.width = `${(value / task.target) * 100}%`; track.appendChild(fill);
           const reward = document.createElement("p"); reward.className = "mission-reward"; reward.textContent = `🪙 ${task.reward} coins`;
           const button = document.createElement("button"); button.type = "button";
-          button.textContent = !currentUser ? "LOG IN TO START" : claimed ? "✓ CLAIMED" : complete ? "CLAIM REWARD" : "IN PROGRESS";
-          button.disabled = Boolean(currentUser && (!complete || claimed));
+          const remaining = Math.max(0, task.target - value);
+          button.textContent = claimed
+            ? "✓ CLAIMED"
+            : complete
+              ? "CLAIM REWARD"
+              : !currentUser
+                ? "LOG IN TO START"
+                : `PLAY TO UNLOCK (${remaining} LEFT)`;
+          // Keep incomplete mission buttons clickable so they can explain what is needed.
+          button.disabled = claimed;
           button.addEventListener("click", () => {
             if (!currentUser) {
               openModal("login");
               return;
             }
-            claimMission(task.id);
+            if (complete) {
+              claimMission(task.id);
+            } else {
+              const action = task.type === "plays" ? "launch" : "win";
+              missionStatus.textContent = task.type === "plays"
+                ? `🎮 ${task.title}: ${remaining} more game launch${remaining === 1 ? "" : "es"} needed.`
+                : `🏆 ${task.title}: ${remaining} more game win${remaining === 1 ? "" : "s"} needed. Wins only count when the game reports a genuine victory.`;
+            }
           });
           card.append(heading, desc, progressText, track, reward, button);
           missionGrid.appendChild(card);
