@@ -110,6 +110,87 @@
     .auth-message.success { color:#70e6a1; }
     .small-link { border:0; background:none; color:#55baff; cursor:pointer; text-align:left; font-size:13px; }
     @media(max-width:600px) { header { flex-direction:column; } .account-area { justify-content:center; } .hero { padding-top:55px; } .auth-panel { padding:25px 20px; } }
+    .friend-panel {
+  margin: 18px 0;
+  padding: 20px;
+  border: 1px solid #087dff;
+  border-radius: 13px;
+  background: linear-gradient(145deg,#0b1d3b,#101326);
+}
+
+.friend-panel h3 {
+  color: #00eaff;
+  margin-bottom: 14px;
+}
+
+.friend-search {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.friend-search input {
+  flex: 1;
+  min-width: 190px;
+  padding: 12px;
+  color: white;
+  background: #050b1b;
+  border: 1px solid #30466d;
+  border-radius: 8px;
+}
+
+#friendActionStatus {
+  min-height: 18px;
+  margin-top: 12px;
+  color: #9ee8ff;
+  font-size: 13px;
+}
+
+.friend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-bottom: 1px solid #263b60;
+}
+
+.friend-item:last-child {
+  border-bottom: 0;
+}
+
+.friend-name {
+  color: #edf5ff;
+  font-weight: bold;
+}
+
+.friend-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.friend-actions button {
+  padding: 8px 11px;
+  border: 1px solid #078cff;
+  border-radius: 7px;
+  color: white;
+  background: #073c70;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.friend-actions button.decline {
+  background: #50152b;
+  border-color: #ff315d;
+}
+
+.friend-empty {
+  color: #9aaac5;
+  font-size: 13px;
+  padding: 8px 0;
+}
   </style>
 </head>
 <body>
@@ -124,6 +205,39 @@
       <button class="account-btn" id="logoutBtn" type="button" hidden>LOG OUT</button>
     </div>
   </header>
+  <section class="section" id="friends">
+  <h2>👥 GAMEVERSE FRIENDS</h2>
+
+  <div class="friend-panel">
+    <h3>➕ Add a Friend</h3>
+    <div class="friend-search">
+      <input id="friendUsernameInput" type="text"
+        placeholder="Enter your friend's exact username" maxlength="24">
+      <button class="achievement-link" id="sendFriendRequestBtn" type="button">
+        SEND REQUEST
+      </button>
+    </div>
+    <p id="friendActionStatus" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="friend-panel">
+    <h3>📨 Incoming Friend Requests</h3>
+    <div id="incomingRequests">
+      <p class="friend-empty">Log in to see friend requests.</p>
+    </div>
+  </div>
+
+  <div class="friend-panel">
+    <h3>⭐ My Friends</h3>
+    <div id="friendsList">
+      <p class="friend-empty">Log in to see your friends.</p>
+    </div>
+  </div>
+
+  <button class="achievement-link" id="refreshFriendsBtn" type="button">
+    ↻ REFRESH FRIENDS
+  </button>
+</section>
   <div class="avatar-picker" id="avatarPicker" aria-label="Choose your avatar">
     <h3>CHOOSE YOUR PLAYER AVATAR</h3>
     <div class="avatar-options" id="avatarOptions">
