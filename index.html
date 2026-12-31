@@ -67,6 +67,19 @@
     .xp-track { height:13px; overflow:hidden; border-radius:20px; background:#050b1b; border:1px solid #263b60; }
     .xp-fill { height:100%; width:0%; border-radius:20px; background:linear-gradient(90deg,#007bff,#00eaff); box-shadow:0 0 12px #00baff; transition:width .35s ease; }
     .xp-details { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:9px; color:#aab5d1; font-size:12px; }
+    .leaderboard-panel { margin-top:28px; padding:20px; border:1px solid #087dff; border-radius:13px; background:linear-gradient(145deg,#0b1d3b,#101326); box-shadow:0 0 18px #007bff22; }
+    .leaderboard-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+    .leaderboard-head h3 { color:#00eaff; font-size:21px; }
+    .leaderboard-table { width:100%; border-collapse:collapse; text-align:left; }
+    .leaderboard-table th,.leaderboard-table td { padding:12px 9px; border-bottom:1px solid #263b60; }
+    .leaderboard-table th { color:#8db9e9; font-size:12px; text-transform:uppercase; }
+    .leaderboard-table td { color:#edf5ff; font-size:14px; }
+    .leaderboard-table tr:last-child td { border-bottom:0; }
+    .leaderboard-rank { color:#ffd66b !important; font-weight:bold; width:45px; }
+    .leaderboard-player { font-weight:bold; }
+    .leaderboard-xp { color:#00eaff !important; font-weight:bold; white-space:nowrap; }
+    .leaderboard-status { color:#9aaac5; font-size:13px; margin-top:12px; min-height:18px; }
+    @media(max-width:480px) { .leaderboard-table th,.leaderboard-table td { padding:10px 5px; font-size:12px; } }
 
     .modal-backdrop { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; padding:20px; background:#02040bdc; }
     .modal-backdrop.show { display:flex; }
@@ -159,6 +172,20 @@
       <article class="achievement-card" data-achievement="all-star"><div class="achievement-icon">🏅</div><h3>All-Star</h3><p>Try 5 different GAMEVERSE games.</p><span class="achievement-status">🔒 LOCKED</span></article>
     </div>
     <p class="achievement-notice" id="achievementNotice" aria-live="polite"></p>
+
+    <div class="leaderboard-panel" id="leaderboard">
+      <div class="leaderboard-head">
+        <h3>🌍 GAMEVERSE LEADERBOARD</h3>
+        <button class="achievement-link" id="refreshLeaderboardBtn" type="button">↻ REFRESH</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="leaderboard-table">
+          <thead><tr><th>Rank</th><th>Player</th><th>Level</th><th>XP</th></tr></thead>
+          <tbody id="leaderboardRows"><tr><td colspan="4">Loading leaderboard...</td></tr></tbody>
+        </table>
+      </div>
+      <p class="leaderboard-status" id="leaderboardStatus" role="status" aria-live="polite">Loading top players...</p>
+    </div>
   </section>
 
   <section class="section" id="games">
@@ -280,7 +307,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
     import {
       getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
       signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
@@ -331,7 +358,73 @@
     ];
     function achievementKey(user) { return `gameverse-achievements-${user.uid}`; }
     function progressDoc(user) { return doc(db, "users", user.uid, "gameverseProgress", "main"); }
+    function leaderboardDoc(user) { return doc(db, "leaderboard", user.uid); }
     function emptyProgress() { return { plays:0, games:[], unlocked:{}, xp:0 }; }
+
+    function leaderboardStatus(message, isError = false) {
+      const el = document.getElementById("leaderboardStatus");
+      el.textContent = message;
+      el.style.color = isError ? "#ff9aa9" : "#9aaac5";
+    }
+
+    async function publishLeaderboardEntry(user, progress) {
+      if (!user || !auth.currentUser || auth.currentUser.uid !== user.uid) return;
+      const xp = Math.max(0, Math.floor(Number(progress.xp) || 0));
+      const username = String(user.displayName || user.email?.split("@")[0] || "Player").slice(0, 24);
+      const avatar = getSavedAvatar(user);
+      await setDoc(leaderboardDoc(user), {
+        uid: user.uid,
+        username,
+        avatar,
+        xp,
+        level: Math.floor(xp / 500) + 1,
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    function renderLeaderboardRows(players) {
+      const tbody = document.getElementById("leaderboardRows");
+      tbody.replaceChildren();
+      if (!players.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 4;
+        cell.textContent = "No players yet. Sign in and start playing!";
+        row.appendChild(cell);
+        tbody.appendChild(row);
+        return;
+      }
+      players.forEach((player, index) => {
+        const row = document.createElement("tr");
+        const rank = document.createElement("td");
+        rank.className = "leaderboard-rank";
+        rank.textContent = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `#${index + 1}`;
+        const name = document.createElement("td");
+        name.className = "leaderboard-player";
+        name.textContent = `${player.avatar || "🎮"} ${player.username || "Player"}`;
+        const level = document.createElement("td");
+        level.textContent = `Level ${Math.max(1, Number(player.level) || 1)}`;
+        const xp = document.createElement("td");
+        xp.className = "leaderboard-xp";
+        xp.textContent = `${Math.max(0, Number(player.xp) || 0).toLocaleString()} XP`;
+        row.append(rank, name, level, xp);
+        tbody.appendChild(row);
+      });
+    }
+
+    async function refreshLeaderboard() {
+      leaderboardStatus("Loading top players...");
+      try {
+        const topPlayersQuery = query(collection(db, "leaderboard"), orderBy("xp", "desc"), limit(10));
+        const snapshot = await getDocs(topPlayersQuery);
+        renderLeaderboardRows(snapshot.docs.map(item => item.data()));
+        leaderboardStatus(`Showing the top ${snapshot.size} GAMEVERSE player${snapshot.size === 1 ? "" : "s"}.`);
+      } catch (error) {
+        console.error("Could not load GAMEVERSE leaderboard:", error);
+        leaderboardStatus("Leaderboard unavailable. Check the Firestore leaderboard rules and try refresh.", true);
+      }
+    }
+    document.getElementById("refreshLeaderboardBtn").addEventListener("click", refreshLeaderboard);
 
     let progressReady = false;
     let progressSyncQueue = Promise.resolve();
@@ -391,7 +484,9 @@
           ...safeProgress,
           updatedAt: serverTimestamp()
         }, { merge: true });
+        await publishLeaderboardEntry(user, safeProgress);
         progressSyncError = false;
+        refreshLeaderboard();
         setCloudStatus("☁️ Progress synced to your GAMEVERSE account.");
       }).catch(error => {
         progressSyncError = true;
@@ -415,6 +510,8 @@
           ...merged,
           updatedAt: serverTimestamp()
         }, { merge: true });
+        await publishLeaderboardEntry(user, merged);
+        await refreshLeaderboard();
         setCloudStatus("☁️ Progress synced to your GAMEVERSE account.");
       } catch (error) {
         console.error("Could not load GAMEVERSE cloud progress:", error);
@@ -487,6 +584,7 @@
       refreshAchievements: renderAchievements
     };
     renderAchievements();
+    refreshLeaderboard();
 
 
     function avatarStorageKey(user) { return `gameverse-avatar-${user.uid}`; }
@@ -506,6 +604,9 @@
       if (!option || !currentUser) return;
       localStorage.setItem(avatarStorageKey(currentUser), option.dataset.avatar);
       renderAvatar(currentUser);
+      publishLeaderboardEntry(currentUser, readProgress()).then(refreshLeaderboard).catch(error => {
+        console.error("Could not update leaderboard avatar:", error);
+      });
       avatarPicker.classList.remove("show");
     });
     document.addEventListener("click", event => {
@@ -613,6 +714,7 @@
         logoutBtn.hidden = false;
         await loadAndSyncProgress(user);
       } else {
+        refreshLeaderboard();
         welcomeUser.textContent = "";
         profileAvatarBtn.hidden = true;
         avatarPicker.classList.remove("show");
