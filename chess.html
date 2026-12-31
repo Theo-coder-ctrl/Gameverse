@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,116 +6,501 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GAMEVERSE - Neon Chess</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#050816;color:#fff;font-family:Arial,sans-serif;text-align:center;padding:22px}
+body{
+ margin:0;min-height:100vh;background:#050816;color:#fff;
+ font-family:Arial,sans-serif;text-align:center;padding:22px
+}
 h1{color:#00eaff;text-shadow:0 0 14px #00eaff;margin:8px 0}
 .subtitle{color:#aab8d4;margin-bottom:20px}
 .game{width:min(94vw,560px);margin:auto}
-.status{padding:12px;border:1px solid #00eaff;border-radius:10px;background:#0b1730;margin:12px 0;color:#fff}
-.board{display:grid;grid-template-columns:repeat(8,1fr);border:4px solid #00eaff;box-shadow:0 0 22px #007bff;border-radius:5px;overflow:hidden;aspect-ratio:1}
-.square{border:0;padding:0;display:grid;place-items:center;position:relative;aspect-ratio:1;cursor:pointer;font-family:"Segoe UI Symbol","DejaVu Sans",serif;font-size:clamp(27px,7vw,52px);line-height:1}
-.light{background:#d9e7f4}.dark{background:#47718d}
+.status{
+ padding:12px;border:1px solid #00eaff;border-radius:10px;
+ background:#0b1730;margin:12px 0;color:#fff
+}
+.settings{
+ display:flex;gap:10px;justify-content:center;
+ flex-wrap:wrap;margin:12px 0
+}
+.settings label{display:flex;flex-direction:column;gap:6px;color:#aab8d4;font-size:13px}
+select{
+ background:#101d3b;color:white;border:1px solid #00eaff;
+ padding:10px;border-radius:8px;font-weight:bold
+}
+.board{
+ display:grid;grid-template-columns:repeat(8,1fr);
+ border:4px solid #00eaff;box-shadow:0 0 22px #007bff;
+ border-radius:5px;overflow:hidden;aspect-ratio:1
+}
+.square{
+ border:0;padding:0;display:grid;place-items:center;
+ position:relative;aspect-ratio:1;cursor:pointer;
+ font-family:"Segoe UI Symbol","DejaVu Sans",serif;
+ font-size:clamp(27px,7vw,52px);line-height:1
+}
+.light{background:#d9e7f4}
+.dark{background:#47718d}
 .square.selected{box-shadow:inset 0 0 0 5px #00eaff}
-.square.move::after{content:"";width:22%;height:22%;border-radius:50%;background:#00b7a5;opacity:.8;position:absolute}
-.square.capture::after{content:"";position:absolute;inset:4%;border:4px solid #00b7a5;border-radius:50%}
-.white-piece{color:#fff;text-shadow:1px 2px 2px #17212d,-1px -1px 1px #17212d}
+.square.move::after{
+ content:"";width:22%;height:22%;border-radius:50%;
+ background:#00b7a5;opacity:.8;position:absolute
+}
+.square.capture::after{
+ content:"";position:absolute;inset:4%;
+ border:4px solid #00b7a5;border-radius:50%
+}
+.white-piece{
+ color:#fff;text-shadow:1px 2px 2px #17212d,-1px -1px 1px #17212d
+}
 .black-piece{color:#101820;text-shadow:0 1px 1px #fff}
-.controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:14px 0}
-button.control{background:#101d3b;color:#fff;border:1px solid #ff3158;border-radius:8px;padding:11px 17px;font-weight:bold;cursor:pointer}
+.controls{
+ display:flex;gap:9px;justify-content:center;
+ flex-wrap:wrap;margin:14px 0
+}
+button.control{
+ background:#101d3b;color:#fff;border:1px solid #ff3158;
+ border-radius:8px;padding:11px 17px;font-weight:bold;cursor:pointer
+}
 button.control:hover{background:#ff3158;box-shadow:0 0 12px #ff3158}
-.moves{background:#0b1228;border:1px solid #263b61;border-radius:9px;padding:12px;text-align:left;max-height:120px;overflow:auto;color:#c8d7f2}
+button:disabled{opacity:.45;cursor:not-allowed}
+.moves{
+ background:#0b1228;border:1px solid #263b61;border-radius:9px;
+ padding:12px;text-align:left;max-height:120px;
+ overflow:auto;color:#c8d7f2
+}
 .note{color:#92a5c8;font-size:13px;margin-top:12px}
 </style>
 </head>
+
 <body>
 <h1>♟ GAMEVERSE CHESS</h1>
 <div class="subtitle">Challenge a friend. Think ahead. Own the board.</div>
+
 <main class="game">
+
+ <div class="settings">
+  <label>
+   GAME MODE
+   <select id="mode">
+    <option value="computer">Player vs Computer</option>
+    <option value="two">Two Player</option>
+   </select>
+  </label>
+
+  <label id="difficultyBox">
+   AI DIFFICULTY
+   <select id="difficulty">
+    <option value="1">Easy</option>
+    <option value="2" selected>Medium</option>
+    <option value="3">Hard</option>
+   </select>
+  </label>
+ </div>
+
  <div class="status" id="status">White to move</div>
  <div class="board" id="board" aria-label="Chess board"></div>
+
  <div class="controls">
   <button class="control" id="undo">↶ Undo</button>
   <button class="control" id="restart">⟳ New Game</button>
   <button class="control" id="flip">⇅ Flip Board</button>
  </div>
+
  <div class="moves" id="moves">Moves will appear here.</div>
- <div class="note">Two-player local chess • Tap a piece, then tap a highlighted square.</div>
+ <div class="note" id="note">
+  Player vs Computer • You play White • AI plays Black.
+ </div>
+
 </main>
+
 <script>
 const game = new Chess();
+
 const boardEl = document.getElementById('board');
 const statusEl = document.getElementById('status');
 const movesEl = document.getElementById('moves');
-const symbols = {wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
-let selected = null, legalTargets = [], flipped = false;
+const modeEl = document.getElementById('mode');
+const difficultyEl = document.getElementById('difficulty');
+const difficultyBox = document.getElementById('difficultyBox');
+const noteEl = document.getElementById('note');
+
+const symbols = {
+ wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',
+ bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'
+};
+
+const values = {
+ p:100,n:320,b:330,r:500,q:900,k:20000
+};
+
+let selected = null;
+let legalTargets = [];
+let flipped = false;
+let aiThinking = false;
+let aiTimer = null;
+let gameNumber = 0;
+
+function isComputerMode(){
+ return modeEl.value === 'computer';
+}
+
 function render(){
+
  boardEl.innerHTML='';
+
  const files = flipped ? 'hgfedcba' : 'abcdefgh';
  const ranks = flipped ? '12345678' : '87654321';
+
  for(const rank of ranks){
   for(const file of files){
-   const sq=file+rank, piece=game.get(sq), btn=document.createElement('button');
-   btn.className='square '+(((files.indexOf(file)+ranks.indexOf(rank))%2===0)?'light':'dark');
-   btn.setAttribute('aria-label',sq+(piece?' '+piece.color+' '+piece.type:''));
+
+   const sq = file+rank;
+   const piece = game.get(sq);
+   const btn = document.createElement('button');
+
+   btn.className='square '+(
+    ((files.indexOf(file)+ranks.indexOf(rank))%2===0)
+     ?'light':'dark'
+   );
+
+   btn.setAttribute(
+    'aria-label',
+    sq+(piece?' '+piece.color+' '+piece.type:'')
+   );
+
    if(selected===sq)btn.classList.add('selected');
-   if(legalTargets.includes(sq))btn.classList.add(piece?'capture':'move');
-   if(piece){const code=piece.color+piece.type;btn.textContent=symbols[code];btn.classList.add(piece.color==='w'?'white-piece':'black-piece');}
+
+   if(legalTargets.includes(sq))
+    btn.classList.add(piece?'capture':'move');
+
+   if(piece){
+    btn.textContent=symbols[piece.color+piece.type];
+    btn.classList.add(
+     piece.color==='w'?'white-piece':'black-piece'
+    );
+   }
+
    btn.addEventListener('click',()=>tapSquare(sq));
    boardEl.appendChild(btn);
   }
  }
+
  updateStatus();
+
  const hist=game.history();
+
  if(hist.length){
-  const pairs=[];for(let i=0;i<hist.length;i+=2)pairs.push((Math.floor(i/2)+1)+'. '+hist[i]+(hist[i+1]?' '+hist[i+1]:''));
+  const pairs=[];
+
+  for(let i=0;i<hist.length;i+=2){
+   pairs.push(
+    (Math.floor(i/2)+1)+'. '+hist[i]+
+    (hist[i+1]?' '+hist[i+1]:'')
+   );
+  }
+
   movesEl.textContent=pairs.join('   ');
- }else movesEl.textContent='Moves will appear here.';
-}
-function tapSquare(sq){
- // A finished game cannot accept any more moves. In chess the king is
- // never captured: check gives the player a chance to escape, and
- // checkmate ends the game when no legal escape exists.
- if(game.game_over()) return;
- if(selected){
-  const move=game.move({from:selected,to:sq,promotion:'q'});
-  if(move){selected=null;legalTargets=[];render();return;}
+ }else{
+  movesEl.textContent='Moves will appear here.';
  }
+}
+
+function tapSquare(sq){
+
+ if(game.game_over()||aiThinking)return;
+
+ // In computer mode, the player controls White only.
+ if(isComputerMode() && game.turn()==='b')return;
+
+ if(selected){
+
+  const move=game.move({
+   from:selected,
+   to:sq,
+   promotion:'q'
+  });
+
+  if(move){
+   selected=null;
+   legalTargets=[];
+   render();
+   afterPlayerMove();
+   return;
+  }
+ }
+
  const piece=game.get(sq);
+
  if(piece&&piece.color===game.turn()){
   selected=sq;
-  legalTargets=game.moves({square:sq,verbose:true}).map(m=>m.to);
- }else{selected=null;legalTargets=[];}
+  legalTargets=game.moves({
+   square:sq,
+   verbose:true
+  }).map(m=>m.to);
+ }else{
+  selected=null;
+  legalTargets=[];
+ }
+
  render();
 }
-function updateStatus(){
- const sideToMove = game.turn()==='w' ? 'White' : 'Black';
- let msg = sideToMove + ' to move';
- if(game.in_checkmate()) {
-  msg = '♚ CHECKMATE! ' + (game.turn()==='w'?'Black':'White') + ' wins!';
-  statusEl.style.borderColor = '#ff3158';
-  statusEl.style.color = '#ff6b86';
- } else if(game.in_stalemate()) {
-  msg = 'DRAW — Stalemate. No legal moves.';
-  statusEl.style.borderColor = '#ff3158';
-  statusEl.style.color = '#fff';
- } else if(game.in_draw()) {
-  msg = 'DRAW — The game has ended.';
-  statusEl.style.borderColor = '#ff3158';
-  statusEl.style.color = '#fff';
- } else if(game.in_check()) {
-  msg += ' — ⚠ CHECK! Protect your king!';
-  statusEl.style.borderColor = '#ff3158';
-  statusEl.style.color = '#ff6b86';
- } else {
-  statusEl.style.borderColor = '#00eaff';
-  statusEl.style.color = '#fff';
+
+// PLAYER AND COMPUTER
+
+function afterPlayerMove(){
+
+ if(game.game_over()){
+  render();
+  return;
  }
- statusEl.textContent = msg;
+
+ if(isComputerMode() && game.turn()==='b'){
+  aiThinking=true;
+  selected=null;
+  legalTargets=[];
+  statusEl.textContent='🤖 Computer is thinking...';
+  noteEl.textContent='The computer is choosing its move.';
+  render();
+
+  aiTimer=setTimeout(()=>{
+   if(game.game_over())return;
+
+   makeComputerMove();
+  },350);
+ }
 }
-document.getElementById('undo').onclick=()=>{game.undo();selected=null;legalTargets=[];render();};
-document.getElementById('restart').onclick=()=>{game.reset();selected=null;legalTargets=[];render();};
-document.getElementById('flip').onclick=()=>{flipped=!flipped;render();};
+
+function evaluate(){
+
+ let score=0;
+
+ for(const rank of '12345678'){
+  for(const file of 'abcdefgh'){
+
+   const piece=game.get(file+rank);
+   if(!piece)continue;
+
+   let value=values[piece.type];
+
+   // Small positional bonus for occupying central squares.
+   const f='abcdefgh'.indexOf(file);
+   const r=Number(rank)-1;
+   const center=(3.5-Math.abs(3.5-f))+
+                (3.5-Math.abs(3.5-r));
+
+   if(piece.type==='p')value+=center*3;
+   if(['n','b'].includes(piece.type))value+=center*5;
+
+   score += piece.color==='b' ? value : -value;
+  }
+ }
+
+ return score;
+}
+
+function minimax(depth,alpha,beta){
+
+ if(depth===0 || game.game_over()){
+  if(game.in_checkmate()){
+   return game.turn()==='b' ? -100000 : 100000;
+  }
+  return evaluate();
+ }
+
+ const moves=game.moves({verbose:true});
+
+ if(game.turn()==='b'){
+
+  let best=-Infinity;
+
+  for(const move of moves){
+   game.move(move);
+   const score=minimax(depth-1,alpha,beta);
+   game.undo();
+
+   best=Math.max(best,score);
+   alpha=Math.max(alpha,best);
+
+   if(beta<=alpha)break;
+  }
+
+  return best;
+
+ }else{
+
+  let best=Infinity;
+
+  for(const move of moves){
+   game.move(move);
+   const score=minimax(depth-1,alpha,beta);
+   game.undo();
+
+   best=Math.min(best,score);
+   beta=Math.min(beta,best);
+
+   if(beta<=alpha)break;
+  }
+
+  return best;
+ }
+}
+
+function chooseComputerMove(){
+
+ const moves=game.moves({verbose:true});
+ if(!moves.length)return null;
+
+ const depth=Number(difficultyEl.value);
+
+ // Easy: choose randomly from legal moves.
+ if(depth===1){
+  return moves[Math.floor(Math.random()*moves.length)];
+ }
+
+ let bestScore=-Infinity;
+ let bestMoves=[];
+
+ for(const move of moves){
+
+  game.move(move);
+  const score=minimax(depth-1,-Infinity,Infinity);
+  game.undo();
+
+  if(score>bestScore){
+   bestScore=score;
+   bestMoves=[move];
+  }else if(score===bestScore){
+   bestMoves.push(move);
+  }
+ }
+
+ return bestMoves[
+  Math.floor(Math.random()*bestMoves.length)
+ ];
+}
+
+function makeComputerMove(){
+
+ if(!isComputerMode()||game.turn()!=='b'||game.game_over()){
+  aiThinking=false;
+  render();
+  return;
+ }
+
+ const move=chooseComputerMove();
+
+ if(move){
+  game.move({
+   from:move.from,
+   to:move.to,
+   promotion:move.promotion||'q'
+  });
+ }
+
+ aiThinking=false;
+ aiTimer=null;
+
+ noteEl.textContent='You are White. The computer is Black.';
+ render();
+}
+
+// STATUS
+
+function updateStatus(){
+
+ const sideToMove=game.turn()==='w'?'White':'Black';
+ let msg=sideToMove+' to move';
+
+ if(game.in_checkmate()){
+  msg='♚ CHECKMATE! '+(game.turn()==='w'?'Black':'White')+' wins!';
+  statusEl.style.borderColor='#ff3158';
+  statusEl.style.color='#ff6b86';
+
+ }else if(game.in_stalemate()){
+  msg='DRAW — Stalemate. No legal moves.';
+  statusEl.style.borderColor='#ff3158';
+  statusEl.style.color='#fff';
+
+ }else if(game.in_draw()){
+  msg='DRAW — The game has ended.';
+  statusEl.style.borderColor='#ff3158';
+  statusEl.style.color='#fff';
+
+ }else if(game.in_check()){
+  msg+=' — ⚠ CHECK! Protect your king!';
+  statusEl.style.borderColor='#ff3158';
+  statusEl.style.color='#ff6b86';
+
+ }else{
+  statusEl.style.borderColor='#00eaff';
+  statusEl.style.color='#fff';
+ }
+
+ if(aiThinking)msg='🤖 Computer is thinking...';
+
+ statusEl.textContent=msg;
+}
+
+// CONTROLS
+
+function stopAI(){
+ clearTimeout(aiTimer);
+ aiTimer=null;
+ aiThinking=false;
+}
+
+function newGame(){
+ stopAI();
+ game.reset();
+ selected=null;
+ legalTargets=[];
+ gameNumber++;
+ noteEl.textContent=isComputerMode()
+  ?'You are White. The computer is Black.'
+  :'Two-player local chess. White and Black take turns.';
+ render();
+}
+
+document.getElementById('undo').onclick=()=>{
+
+ stopAI();
+
+ if(game.history().length===0)return;
+
+ game.undo();
+
+ // In computer mode, undo the player's move too
+ // if the computer has already responded.
+ if(isComputerMode() && game.turn()==='b'){
+  game.undo();
+ }
+
+ selected=null;
+ legalTargets=[];
+ render();
+};
+
+document.getElementById('restart').onclick=newGame;
+
+document.getElementById('flip').onclick=()=>{
+ flipped=!flipped;
+ render();
+};
+
+modeEl.onchange=()=>{
+ difficultyBox.style.display=
+  isComputerMode()?'flex':'none';
+ newGame();
+};
+
+difficultyEl.onchange=()=>{
+ if(game.history().length===0)return;
+ noteEl.textContent='Difficulty changed for the next computer move.';
+};
+
+difficultyBox.style.display='flex';
 render();
 </script>
 </body>
