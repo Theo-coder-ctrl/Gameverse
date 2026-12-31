@@ -191,6 +191,23 @@
   font-size: 13px;
   padding: 8px 0;
 }
+
+    .economy-panel { margin:18px 0 22px; padding:20px; border:1px solid #8b4cff; border-radius:13px; background:linear-gradient(125deg,#15143b,#101a31); box-shadow:0 0 18px #8b4cff22; }
+    .economy-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+    .coin-balance { color:#ffd66b; font-size:22px; font-weight:900; text-shadow:0 0 12px #ffb30055; }
+    .mission-grid,.shop-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+    .mission-card,.shop-card { padding:15px; border:1px solid #30466d; border-radius:11px; background:#0a1225; }
+    .mission-card h3,.shop-card h3 { font-size:14px; margin-bottom:7px; }
+    .mission-card p,.shop-card p { color:#9aaac5; font-size:12px; line-height:1.45; }
+    .mission-progress { margin:10px 0; height:8px; overflow:hidden; border-radius:10px; background:#050b1b; }
+    .mission-progress span { display:block; height:100%; background:linear-gradient(90deg,#7545ff,#00d9ff); }
+    .mission-card button,.shop-card button { margin-top:10px; width:100%; padding:9px 11px; border:0; border-radius:7px; color:#fff; background:#087dff; font-weight:bold; cursor:pointer; }
+    .mission-card button:disabled,.shop-card button:disabled { opacity:.55; cursor:not-allowed; }
+    .mission-reward { color:#ffd66b !important; font-weight:bold; margin-top:6px; }
+    .shop-avatar { font-size:37px; margin-bottom:8px; }
+    .shop-card.owned { border-color:#00baff; }
+    .economy-status { min-height:18px; margin-top:12px; color:#9ee8ff; font-size:12px; }
+
   </style>
 </head>
 <body>
@@ -267,17 +284,9 @@
   <aside class="ad-banner" aria-label="Advertisement demo area">
     <span class="ad-label">ADVERTISEMENT</span>
     <strong>🎮 YOUR NEXT GREAT GAME STARTS HERE!</strong>
-    <p style="margin-top:7px;font-size:12px">Welcome to GAMEVERSE — one arcade, endless adventures!<br>
-<ul>
-🏀 Play basketball<br>
-🏎️ Race cars<br>
-♟️ Challenge yourself with chess<br>
-🏆 Earn XP, unlock achievements and climb the leaderboard!<br>
-</ul>
-
-PLAY NOW
-
-[https://theo-coder-ctrl.github.io/Gameverse/]</p>
+    <p style="margin-top:7px;font-size:12px;line-height:1.8">Welcome to GAMEVERSE — one arcade, endless adventures!</p>
+      <p style="margin-top:8px;font-size:12px;line-height:1.8">🏀 Play basketball · 🏎️ Race cars · ♟️ Challenge yourself with chess · 🏆 Earn XP and unlock achievements!</p>
+      <a class="play-btn" style="max-width:180px;margin:14px auto 0" href="https://theo-coder-ctrl.github.io/Gameverse/">PLAY NOW</a>
   </aside>
 
   <section class="section" id="categories">
@@ -301,6 +310,23 @@ PLAY NOW
       <div class="xp-details"><span id="xpProgressText">0 / 500 XP to Level 2</span><span>🎯 +100 XP per game launch • +50 XP for a new game</span></div>
       <p id="xpCloudStatus" class="achievement-summary" role="status" aria-live="polite" style="margin:12px 0 0">☁️ Sign in to sync progress.</p>
     </div>
+
+    <section class="economy-panel" id="economy">
+      <div class="economy-head">
+        <div>
+          <h2 style="margin:0 0 6px">🪙 GAMEVERSE COINS</h2>
+          <p class="achievement-summary">Complete missions to earn coins and unlock player avatars.</p>
+        </div>
+        <div class="coin-balance" id="coinBalance">🪙 0 coins</div>
+      </div>
+      <h3 style="margin:18px 0 12px;color:#00eaff">🎯 PLAYER MISSIONS</h3>
+      <div class="mission-grid" id="missionGrid"></div>
+      <p class="economy-status" id="missionStatus" role="status" aria-live="polite">Log in to save coins and mission progress.</p>
+      <h3 style="margin:24px 0 12px;color:#00eaff">🛍️ AVATAR SHOP</h3>
+      <div class="shop-grid" id="avatarShop"></div>
+      <p class="economy-status" id="shopStatus" role="status" aria-live="polite">Purchase avatars with coins. Owned avatars stay on your account.</p>
+    </section>
+
     <div class="reward-ad" id="rewardAdBox">
       <h3>🎁 BONUS XP TEST AD</h3>
       <p>Try the demo rewarded-ad experience. After the short test countdown, you can claim <strong>+50 XP</strong>. This is a simulation, not a real advertisement.</p>
@@ -503,10 +529,121 @@ PLAY NOW
       { id:"veteran", title:"GAMEVERSE Veteran", icon:"⭐", description:"Launch games 25 times." },
       { id:"all-star", title:"All-Star", icon:"🏅", description:"Try 5 different GAMEVERSE games." }
     ];
+
+    const missionDefinitions = [
+      { id:"first-launch", title:"First Launch", description:"Launch your first game.", target:1, type:"plays", reward:20 },
+      { id:"play-5", title:"Arcade Starter", description:"Launch games 5 times.", target:5, type:"plays", reward:60 },
+      { id:"play-10", title:"Arcade Fan", description:"Launch games 10 times.", target:10, type:"plays", reward:100 },
+      { id:"win-1", title:"First Victory", description:"Win your first game.", target:1, type:"wins", reward:50 },
+      { id:"win-3", title:"Winning Streak", description:"Win 3 games.", target:3, type:"wins", reward:120 },
+      { id:"win-5", title:"Champion", description:"Win 5 games.", target:5, type:"wins", reward:200 },
+      { id:"win-10", title:"Legend", description:"Win 10 games.", target:10, type:"wins", reward:350 }
+    ];
+    const shopAvatars = [
+      { id:"neon-blue", name:"Neon Blue", icon:"💠", price:150 },
+      { id:"fire-warrior", name:"Fire Warrior", icon:"🔥", price:250 },
+      { id:"shadow-ninja", name:"Shadow Ninja", icon:"🥷", price:350 },
+      { id:"cyber-robot", name:"Cyber Robot", icon:"🤖", price:450 },
+      { id:"galaxy-king", name:"Galaxy King", icon:"👑", price:550 },
+      { id:"legendary-dragon", name:"Legendary Dragon", icon:"🐲", price:750 }
+    ];
+    function missionValue(progress, type) { return Math.max(0, Number(progress[type]) || 0); }
+    function renderEconomy() {
+      const progress = readProgress();
+      const coinEl = document.getElementById("coinBalance");
+      if (coinEl) coinEl.textContent = `🪙 ${progress.coins.toLocaleString()} coins`;
+      const missionGrid = document.getElementById("missionGrid");
+      if (missionGrid) {
+        missionGrid.replaceChildren();
+        missionDefinitions.forEach(task => {
+          const value = Math.min(task.target, missionValue(progress, task.type));
+          const complete = value >= task.target;
+          const claimed = progress.claimedTasks.includes(task.id);
+          const card = document.createElement("article");
+          card.className = "mission-card";
+          const heading = document.createElement("h3"); heading.textContent = task.title;
+          const desc = document.createElement("p"); desc.textContent = task.description;
+          const progressText = document.createElement("p"); progressText.textContent = `${value} / ${task.target}`;
+          const track = document.createElement("div"); track.className = "mission-progress";
+          const fill = document.createElement("span"); fill.style.width = `${(value / task.target) * 100}%`; track.appendChild(fill);
+          const reward = document.createElement("p"); reward.className = "mission-reward"; reward.textContent = `🪙 ${task.reward} coins`;
+          const button = document.createElement("button"); button.type = "button";
+          button.textContent = claimed ? "✓ CLAIMED" : complete ? "CLAIM REWARD" : "IN PROGRESS";
+          button.disabled = !currentUser || !complete || claimed;
+          button.addEventListener("click", () => claimMission(task.id));
+          card.append(heading, desc, progressText, track, reward, button);
+          missionGrid.appendChild(card);
+        });
+      }
+      const shop = document.getElementById("avatarShop");
+      if (shop) {
+        shop.replaceChildren();
+        shopAvatars.forEach(item => {
+          const owned = progress.ownedAvatars.includes(item.id);
+          const equipped = progress.activeAvatar === item.icon;
+          const card = document.createElement("article");
+          card.className = `shop-card${owned ? " owned" : ""}`;
+          const icon = document.createElement("div"); icon.className = "shop-avatar"; icon.textContent = item.icon;
+          const heading = document.createElement("h3"); heading.textContent = item.name;
+          const price = document.createElement("p"); price.textContent = owned ? "Permanently owned" : `Price: ${item.price} coins`;
+          const button = document.createElement("button"); button.type = "button";
+          button.textContent = equipped ? "✓ EQUIPPED" : owned ? "EQUIP AVATAR" : "BUY AVATAR";
+          button.disabled = !currentUser || equipped || (!owned && progress.coins < item.price);
+          button.addEventListener("click", () => owned ? equipAvatar(item.id) : buyAvatar(item.id));
+          card.append(icon, heading, price, button);
+          shop.appendChild(card);
+        });
+      }
+    }
+    async function claimMission(id) {
+      if (!currentUser || !progressReady) return;
+      const task = missionDefinitions.find(item => item.id === id);
+      if (!task) return;
+      const progress = readProgress();
+      if (progress.claimedTasks.includes(id) || missionValue(progress, task.type) < task.target) return;
+      progress.claimedTasks.push(id);
+      progress.coins += task.reward;
+      saveProgress(progress);
+      renderEconomy();
+      document.getElementById("missionStatus").textContent = `🎉 ${task.reward} coins claimed!`;
+    }
+    function buyAvatar(id) {
+      if (!currentUser || !progressReady) return;
+      const item = shopAvatars.find(x => x.id === id);
+      if (!item) return;
+      const progress = readProgress();
+      if (progress.ownedAvatars.includes(id)) return equipAvatar(id);
+      if (progress.coins < item.price) {
+        document.getElementById("shopStatus").textContent = "Not enough coins yet. Complete more missions!";
+        return;
+      }
+      progress.coins -= item.price;
+      progress.ownedAvatars.push(id);
+      progress.activeAvatar = item.icon;
+      localStorage.setItem(avatarStorageKey(currentUser), item.icon);
+      saveProgress(progress);
+      renderAvatar(currentUser);
+      renderEconomy();
+      document.getElementById("shopStatus").textContent = `${item.name} purchased and equipped!`;
+    }
+    function equipAvatar(id) {
+      if (!currentUser || !progressReady) return;
+      const item = shopAvatars.find(x => x.id === id);
+      if (!item) return;
+      const progress = readProgress();
+      if (!progress.ownedAvatars.includes(id)) return;
+      progress.activeAvatar = item.icon;
+      localStorage.setItem(avatarStorageKey(currentUser), item.icon);
+      saveProgress(progress);
+      renderAvatar(currentUser);
+      renderEconomy();
+      document.getElementById("shopStatus").textContent = `${item.name} equipped!`;
+    }
+
     function achievementKey(user) { return `gameverse-achievements-${user.uid}`; }
     function progressDoc(user) { return doc(db, "users", user.uid, "gameverseProgress", "main"); }
     function leaderboardDoc(user) { return doc(db, "leaderboard", user.uid); }
-    function emptyProgress() { return { plays:0, games:[], unlocked:{}, xp:0 }; }
+    function emptyProgress() { return { plays:0, games:[], unlocked:{}, xp:0, wins:0, coins:0, claimedTasks:[], ownedAvatars:[], activeAvatar:"🎮" }; }
 
     function leaderboardStatus(message, isError = false) {
       const el = document.getElementById("leaderboardStatus");
@@ -585,7 +722,12 @@ PLAY NOW
         games: [...new Set((Array.isArray(source.games) ? source.games : [])
           .filter(item => typeof item === "string").map(item => item.trim().toLowerCase()).filter(Boolean))],
         unlocked: source.unlocked && typeof source.unlocked === "object" ? source.unlocked : {},
-        xp: Math.max(0, Math.floor(Number(source.xp) || 0))
+        xp: Math.max(0, Math.floor(Number(source.xp) || 0)),
+        wins: Math.max(0, Math.floor(Number(source.wins) || 0)),
+        coins: Math.max(0, Math.floor(Number(source.coins) || 0)),
+        claimedTasks: [...new Set((Array.isArray(source.claimedTasks) ? source.claimedTasks : []).filter(x => typeof x === "string"))],
+        ownedAvatars: [...new Set((Array.isArray(source.ownedAvatars) ? source.ownedAvatars : []).filter(x => typeof x === "string"))],
+        activeAvatar: typeof source.activeAvatar === "string" && source.activeAvatar ? source.activeAvatar : "🎮"
       };
     }
 
@@ -615,7 +757,12 @@ PLAY NOW
         plays: Math.max(a.plays, b.plays),
         games: [...new Set([...a.games, ...b.games])],
         unlocked,
-        xp: Math.max(a.xp, b.xp)
+        xp: Math.max(a.xp, b.xp),
+        wins: Math.max(a.wins, b.wins),
+        coins: Math.max(a.coins, b.coins),
+        claimedTasks: [...new Set([...a.claimedTasks, ...b.claimedTasks])],
+        ownedAvatars: [...new Set([...a.ownedAvatars, ...b.ownedAvatars])],
+        activeAvatar: b.activeAvatar || a.activeAvatar || "🎮"
       };
     }
 
@@ -690,6 +837,7 @@ PLAY NOW
       document.getElementById("achievementSummary").textContent = currentUser
         ? `${progress.plays} game launches • ${progress.games.length} different games tried`
         : "Log in to save your achievements and progress.";
+      renderEconomy();
     }
     function unlockAchievement(id, message) {
       if (!currentUser) return false;
@@ -768,8 +916,19 @@ PLAY NOW
       }, 1000);
     });
 
+    function recordGameWin(gameName) {
+      if (!currentUser) return;
+      const progress = readProgress();
+      progress.wins = (progress.wins || 0) + 1;
+      saveProgress(progress);
+      renderAchievements();
+      document.getElementById("missionStatus").textContent =
+        `🏆 Victory recorded${gameName ? " in " + String(gameName).slice(0,40) : ""}! Check your missions.`;
+    }
+
     window.GAMEVERSE = {
       recordGameLaunch,
+      recordGameWin,
       unlockAchievement,
       refreshAchievements: renderAchievements
     };
@@ -906,6 +1065,12 @@ PLAY NOW
         signupOpenBtn.hidden = true;
         logoutBtn.hidden = false;
         await loadAndSyncProgress(user);
+        const syncedProgress = readProgress();
+        if (syncedProgress.ownedAvatars.length && syncedProgress.activeAvatar) {
+          localStorage.setItem(avatarStorageKey(user), syncedProgress.activeAvatar);
+        }
+        renderAvatar(user);
+        renderEconomy();
       } else {
         rewardStatus.textContent = "Sign in to try the demo reward.";
         rewardButton.disabled = false;
