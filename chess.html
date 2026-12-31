@@ -85,6 +85,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
  color:#00eaff;font-weight:bold;font-size:18px;
  margin:12px 0;overflow-wrap:anywhere
 }
+.player-names{
+ color:#fff;font-size:14px;margin:10px 0;
+ line-height:1.7
+}
 .small{font-size:12px;color:#92a5c8}
 </style>
 </head>
@@ -131,6 +135,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </div>
 
   <div class="room-info" id="roomInfo"></div>
+  <div class="player-names" id="playerNames"></div>
+
   <div class="small" id="onlineInfo">
    Create a room or enter your friend's room code.
   </div>
@@ -157,26 +163,46 @@ button:disabled{opacity:.45;cursor:not-allowed}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 
 import {
-  getAuth,
-  onAuthStateChanged
+ getAuth,
+ onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
+// FIREBASE
+
 const firebaseConfig = {
-  apiKey: "AIzaSyAaI-SFYtZJWemPyaKByexP78rOYXnIPeM",
-  authDomain: "gameverse-e442f.firebaseapp.com",
-  projectId: "gameverse-e442f",
-  storageBucket: "gameverse-e442f.firebasestorage.app",
-  messagingSenderId: "317187459802",
-  appId: "1:317187459802:web:e987710db3ad3920e633e3",
-  measurementId: "G-2E18SH7B0E"
+ apiKey: "AIzaSyAaI-SFYtZJWemPyaKByexP78rOYXnIPeM",
+ authDomain: "gameverse-e442f.firebaseapp.com",
+ projectId: "gameverse-e442f",
+ storageBucket: "gameverse-e442f.firebasestorage.app",
+ messagingSenderId: "317187459802",
+ appId: "1:317187459802:web:e987710db3ad3920e633e3",
+ measurementId: "G-2E18SH7B0E"
 };
 
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
 
+const authReady = new Promise((resolve) => {
+ const unsubscribe = onAuthStateChanged(
+  auth,
+  user => {
+   unsubscribe();
+   resolve(user);
+  },
+  () => {
+   unsubscribe();
+   resolve(null);
+  }
+ );
+});
+
+// CHESS
+
 const game = new Chess();
-// IMPORTANT: This is your current Codespaces backend URL.
-// Replace it with your permanent Cloudflare Worker URL after deployment.
+
+// BACKEND URL
+// Replace with your permanent Cloudflare Worker URL after deployment.
+
 const API_BASE =
  "https://didactic-cod-97pjq4gq77x2775x-5173.app.github.dev";
 
@@ -191,6 +217,7 @@ const onlinePanel = document.getElementById("onlinePanel");
 const roomCodeInput = document.getElementById("roomCodeInput");
 const roomInfo = document.getElementById("roomInfo");
 const onlineInfo = document.getElementById("onlineInfo");
+const playerNames = document.getElementById("playerNames");
 
 const symbols = {
  wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",
@@ -230,6 +257,10 @@ function isOnlineMode(){
 function isMyTurn(){
  if(!online.active || !online.state)return false;
 
+ if(online.state.status !== "playing")return false;
+
+ if(!online.state.players?.black)return false;
+
  return (
   (online.color === "white" && online.state.turn === "w") ||
   (online.color === "black" && online.state.turn === "b")
@@ -255,12 +286,23 @@ function stopOnline(){
  online.busy=false;
 }
 
-function api(path,options={}){
+// AUTHENTICATED API
+
+async function api(path,options={}){
+ const user = await authReady;
+
+ if(!user){
+  throw new Error("Please log in to GAMEVERSE first.");
+ }
+
+ const idToken = await user.getIdToken();
+
  return fetch(API_BASE+path,{
   ...options,
   headers:{
    "Content-Type":"application/json",
-   ...(options.headers||{})
+   ...(options.headers||{}),
+   "Authorization":"Bearer "+idToken
   }
  });
 }
@@ -359,13 +401,30 @@ function startOnlineGame(data){
  selected=null;
  legalTargets=[];
 
- roomInfo.textContent="ROOM: "+data.code+" • "+data.color.toUpperCase();
+ roomInfo.textContent=
+  "ROOM: "+data.code+" • "+data.color.toUpperCase();
 
  noteEl.textContent=
   "Online multiplayer • You are "+data.color.toUpperCase()+".";
 
+ updatePlayerNames();
  render();
  startPolling();
+}
+
+function updatePlayerNames(){
+ if(!online.state){
+  playerNames.textContent="";
+  return;
+ }
+
+ const names=online.state.usernames||{};
+
+ const white=names.white||"Waiting for player";
+ const black=names.black||"Waiting for player";
+
+ playerNames.textContent=
+  "⚪ White: "+white+" | ⚫ Black: "+black;
 }
 
 function startPolling(){
@@ -411,6 +470,7 @@ async function refreshOnlineState(){
    online.state=newState;
   }
 
+  updatePlayerNames();
   updateOnlineInfo();
 
  }catch(error){
@@ -426,7 +486,7 @@ function updateOnlineInfo(){
 
  const players=online.state.players;
 
- if(!players.black){
+ if(!players?.black){
   onlineInfo.textContent="Waiting for your friend to join...";
  }else if(online.state.status==="finished"){
   onlineInfo.textContent="Game finished!";
@@ -471,6 +531,7 @@ async function sendOnlineMove(from,to){
   online.state=data.state;
   game.load(data.state.fen);
 
+  updatePlayerNames();
   render();
   updateOnlineInfo();
 
@@ -560,17 +621,14 @@ function tapSquare(sq){
 
  if(selected){
 
-  const from=selected;
-  const piece=game.get(from);
-
   if(online.active){
    if(legalTargets.includes(sq)){
-    sendOnlineMove(from,sq);
+    sendOnlineMove(selected,sq);
     return;
    }
   }else{
    const move=game.move({
-    from:from,
+    from:selected,
     to:sq,
     promotion:"q"
    });
@@ -584,7 +642,6 @@ function tapSquare(sq){
    }
   }
 
-  // Allow selecting another friendly piece.
   const nextPiece=game.get(sq);
 
   if(nextPiece && nextPiece.color===game.turn()){
@@ -630,7 +687,11 @@ function afterPlayerMove(){
   render();
 
   aiTimer=setTimeout(()=>{
-   if(game.game_over())return;
+   if(game.game_over()){
+    aiThinking=false;
+    render();
+    return;
+   }
    makeComputerMove();
   },350);
  }
@@ -879,11 +940,12 @@ modeEl.onchange=()=>{
  document.getElementById("restart").disabled=isOnlineMode();
 
  roomInfo.textContent="";
+ playerNames.textContent="";
  roomCodeInput.value="";
 
  if(isOnlineMode()){
   noteEl.textContent="Create a room or join a friend's room.";
-  onlineInfo.textContent="Ready to connect!";
+  onlineInfo.textContent="Checking GAMEVERSE login...";
  }else{
   noteEl.textContent=isComputerMode()
    ?"You are White. The computer is Black."
@@ -910,8 +972,22 @@ roomCodeInput.addEventListener("keydown",event=>{
  if(event.key==="Enter")joinOnlineRoom();
 });
 
+// FIREBASE LOGIN STATUS
+
+authReady.then(user=>{
+ if(!user){
+  onlineInfo.textContent=
+   "Please log in to GAMEVERSE before playing online.";
+ }else{
+  onlineInfo.textContent=
+   "Welcome "+(user.displayName||"Player")+
+   "! You're ready to play online.";
+ }
+});
+
 difficultyBox.style.display="flex";
 render();
+
 </script>
 </body>
 </html>
