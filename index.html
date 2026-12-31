@@ -499,7 +499,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, query, orderBy, limit, getDocs, where, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
     import {
       getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
       signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail
@@ -1041,17 +1041,141 @@
     }
 
     const friendActionStatus = document.getElementById("friendActionStatus");
-    document.getElementById("sendFriendRequestBtn").addEventListener("click", () => {
-      const username = document.getElementById("friendUsernameInput").value.trim();
-      if (!currentUser) { friendActionStatus.textContent = "Please log in before sending a friend request."; return; }
-      if (!username) { friendActionStatus.textContent = "Enter your friend's username first."; return; }
-      friendActionStatus.textContent = "Friend requests are not connected yet. The Firebase friend-request backend still needs to be added.";
-    });
-    document.getElementById("refreshFriendsBtn").addEventListener("click", () => {
-      friendActionStatus.textContent = currentUser
-        ? "Friend list refresh is waiting for the Firebase friends backend."
-        : "Please log in to view friends.";
-    });
+    const incomingRequestsEl = document.getElementById("incomingRequests");
+    const friendsListEl = document.getElementById("friendsList");
+    const friendUsernameInput = document.getElementById("friendUsernameInput");
+
+    function friendMessage(message, isError = false) {
+      friendActionStatus.textContent = message;
+      friendActionStatus.style.color = isError ? "#ff9aa9" : "#9ee8ff";
+    }
+    function friendRow(name, detail, actions = []) {
+      const row = document.createElement("div"); row.className = "friend-item";
+      const info = document.createElement("div");
+      const title = document.createElement("div"); title.className = "friend-name"; title.textContent = name;
+      const sub = document.createElement("div"); sub.className = "friend-empty"; sub.textContent = detail;
+      info.append(title, sub); row.appendChild(info);
+      if (actions.length) {
+        const area = document.createElement("div"); area.className = "friend-actions";
+        actions.forEach(({ label, action, decline }) => {
+          const button = document.createElement("button"); button.type = "button";
+          button.textContent = label; if (decline) button.classList.add("decline");
+          button.addEventListener("click", action); area.appendChild(button);
+        });
+        row.appendChild(area);
+      }
+      return row;
+    }
+    async function getPlayerProfile(uid) {
+      const snap = await getDoc(doc(db, "users", uid));
+      return snap.exists() ? snap.data() : { username: "GAMEVERSE Player", avatarId: "🎮" };
+    }
+    async function ensurePlayerProfile(user) {
+      const profileRef = doc(db, "users", user.uid);
+      const snap = await getDoc(profileRef);
+      if (!snap.exists()) {
+        const username = String(user.displayName || user.email?.split("@")[0] || "Player").trim().slice(0,24);
+        await setDoc(profileRef, {
+          username, usernameLower: username.toLowerCase(), avatarId: "🎮", bio: "", createdAt: serverTimestamp()
+        });
+      }
+    }
+    async function sendFriendRequest() {
+      const username = friendUsernameInput.value.trim();
+      if (!currentUser) { friendMessage("Please log in before sending a friend request.", true); return; }
+      if (!username) { friendMessage("Enter your friend's exact username.", true); return; }
+      if (username.toLowerCase() === String(currentUser.displayName || "").toLowerCase()) {
+        friendMessage("You cannot send a friend request to yourself.", true); return;
+      }
+      const button = document.getElementById("sendFriendRequestBtn"); button.disabled = true;
+      friendMessage("Searching for player...");
+      try {
+        const matches = await getDocs(query(collection(db, "users"), where("usernameLower", "==", username.toLowerCase()), limit(2)));
+        if (matches.empty) { friendMessage("Player not found. Check the exact username.", true); return; }
+        if (matches.size > 1) { friendMessage("That username is not unique. Ask the player to choose another username.", true); return; }
+        const target = matches.docs[0];
+        if (target.id === currentUser.uid) { friendMessage("You cannot add yourself.", true); return; }
+        const requestId = `${currentUser.uid}_${target.id}`;
+        const reverseId = `${target.id}_${currentUser.uid}`;
+        const [existing, reverse] = await Promise.all([
+          getDoc(doc(db, "friendRequests", requestId)), getDoc(doc(db, "friendRequests", reverseId))
+        ]);
+        if (existing.exists() && existing.data().status === "pending") { friendMessage("You have already sent this player a request.", true); return; }
+        if (reverse.exists() && reverse.data().status === "pending") { friendMessage("This player has already sent you a request. Check Incoming Requests.", true); return; }
+        await setDoc(doc(db, "friendRequests", requestId), {
+          from: currentUser.uid, to: target.id, status: "pending", createdAt: serverTimestamp()
+        });
+        friendUsernameInput.value = "";
+        friendMessage(`Friend request sent to ${target.data().username}!`);
+        await refreshFriends();
+      } catch (error) {
+        console.error("Could not send friend request:", error);
+        friendMessage(`Could not send request (${error.code || error.message}). Check Firestore rules.`, true);
+      } finally { button.disabled = false; }
+    }
+    async function respondToFriendRequest(requestId, otherUid, accept) {
+      if (!currentUser) return;
+      try {
+        const batch = writeBatch(db);
+        const requestRef = doc(db, "friendRequests", requestId);
+        batch.update(requestRef, { status: accept ? "accepted" : "declined" });
+        if (accept) {
+          const participants = [currentUser.uid, otherUid].sort();
+          const friendshipId = participants.join("_");
+          batch.set(doc(db, "friendships", friendshipId), {
+            participants, requestId, createdAt: serverTimestamp()
+          });
+        }
+        await batch.commit();
+        friendMessage(accept ? "Friend request accepted!" : "Friend request declined.");
+        await refreshFriends();
+      } catch (error) {
+        console.error("Could not respond to friend request:", error);
+        friendMessage(`Could not update request (${error.code || error.message}). Check Firestore rules.`, true);
+      }
+    }
+    async function refreshFriends() {
+      if (!currentUser) {
+        incomingRequestsEl.innerHTML = '<p class="friend-empty">Log in to see friend requests.</p>';
+        friendsListEl.innerHTML = '<p class="friend-empty">Log in to see your friends.</p>';
+        friendMessage("Please log in to view friends.", true); return;
+      }
+      incomingRequestsEl.innerHTML = '<p class="friend-empty">Loading requests...</p>';
+      friendsListEl.innerHTML = '<p class="friend-empty">Loading friends...</p>';
+      try {
+        const [incoming, friendshipSnaps] = await Promise.all([
+          getDocs(query(collection(db, "friendRequests"), where("to", "==", currentUser.uid), where("status", "==", "pending"))),
+          getDocs(query(collection(db, "friendships"), where("participants", "array-contains", currentUser.uid)))
+        ]);
+        incomingRequestsEl.replaceChildren();
+        if (incoming.empty) incomingRequestsEl.innerHTML = '<p class="friend-empty">No incoming friend requests.</p>';
+        for (const requestDoc of incoming.docs) {
+          const request = requestDoc.data();
+          const sender = await getPlayerProfile(request.from);
+          incomingRequestsEl.appendChild(friendRow(`${sender.avatarId || "🎮"} ${sender.username || "Player"}`, "Wants to be your friend", [
+            { label: "ACCEPT", action: () => respondToFriendRequest(requestDoc.id, request.from, true) },
+            { label: "DECLINE", decline: true, action: () => respondToFriendRequest(requestDoc.id, request.from, false) }
+          ]));
+        }
+        friendsListEl.replaceChildren();
+        if (friendshipSnaps.empty) friendsListEl.innerHTML = '<p class="friend-empty">You have no friends added yet.</p>';
+        for (const friendship of friendshipSnaps.docs) {
+          const otherUid = friendship.data().participants.find(uid => uid !== currentUser.uid);
+          if (!otherUid) continue;
+          const profile = await getPlayerProfile(otherUid);
+          friendsListEl.appendChild(friendRow(`${profile.avatarId || "🎮"} ${profile.username || "GAMEVERSE Player"}`, "GAMEVERSE friend"));
+        }
+        friendMessage(`Friends refreshed: ${incoming.size} pending request(s), ${friendshipSnaps.size} friend(s).`);
+      } catch (error) {
+        console.error("Could not load GAMEVERSE friends:", error);
+        incomingRequestsEl.innerHTML = '<p class="friend-empty">Could not load requests. Check Firestore permissions.</p>';
+        friendsListEl.innerHTML = '<p class="friend-empty">Could not load friends. Check Firestore permissions.</p>';
+        friendMessage(`Friends could not load (${error.code || error.message}).`, true);
+      }
+    }
+    document.getElementById("sendFriendRequestBtn").addEventListener("click", sendFriendRequest);
+    friendUsernameInput.addEventListener("keydown", event => { if (event.key === "Enter") sendFriendRequest(); });
+    document.getElementById("refreshFriendsBtn").addEventListener("click", refreshFriends);
 
     profileAvatarBtn.addEventListener("click", () => avatarPicker.classList.toggle("show"));
     avatarOptions.addEventListener("click", event => {
@@ -1171,6 +1295,8 @@
         signupOpenBtn.hidden = true;
         logoutBtn.hidden = false;
         await loadAndSyncProgress(user);
+        try { await ensurePlayerProfile(user); await refreshFriends(); }
+        catch (error) { console.error("Could not initialise GAMEVERSE player profile/friends:", error); friendMessage(`Player profile setup failed (${error.code || error.message}).`, true); }
         const syncedProgress = readProgress();
         if (syncedProgress.ownedAvatars.length && syncedProgress.activeAvatar) {
           localStorage.setItem(avatarStorageKey(user), syncedProgress.activeAvatar);
@@ -1189,6 +1315,8 @@
         signupOpenBtn.hidden = false;
         logoutBtn.hidden = true;
         setCloudStatus("☁️ Sign in to sync progress.");
+        incomingRequestsEl.innerHTML = '<p class="friend-empty">Log in to see friend requests.</p>';
+        friendsListEl.innerHTML = '<p class="friend-empty">Log in to see your friends.</p>';
         renderEconomy();
       }
     });
