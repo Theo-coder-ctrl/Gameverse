@@ -1095,14 +1095,21 @@
         if (matches.size > 1) { friendMessage("That username is not unique. Ask the player to choose another username.", true); return; }
         const target = matches.docs[0];
         if (target.id === currentUser.uid) { friendMessage("You cannot add yourself.", true); return; }
-        const requestId = `${currentUser.uid}_${target.id}`;
-        const reverseId = `${target.id}_${currentUser.uid}`;
+        // Query existing requests instead of getDoc() on guessed document IDs.
+        // Firestore rules can authorize these queries because each query is
+        // constrained to documents sent by or addressed to the signed-in user.
         const [existing, reverse] = await Promise.all([
-          getDoc(doc(db, "friendRequests", requestId)), getDoc(doc(db, "friendRequests", reverseId))
+          getDocs(query(collection(db, "friendRequests"),
+            where("from", "==", currentUser.uid), where("to", "==", target.id),
+            where("status", "==", "pending"), limit(1))),
+          getDocs(query(collection(db, "friendRequests"),
+            where("from", "==", target.id), where("to", "==", currentUser.uid),
+            where("status", "==", "pending"), limit(1)))
         ]);
-        if (existing.exists() && existing.data().status === "pending") { friendMessage("You have already sent this player a request.", true); return; }
-        if (reverse.exists() && reverse.data().status === "pending") { friendMessage("This player has already sent you a request. Check Incoming Requests.", true); return; }
-        await setDoc(doc(db, "friendRequests", requestId), {
+        if (!existing.empty) { friendMessage("You have already sent this player a request.", true); return; }
+        if (!reverse.empty) { friendMessage("This player has already sent you a request. Check Incoming Requests.", true); return; }
+        const requestRef = doc(collection(db, "friendRequests"));
+        await setDoc(requestRef, {
           from: currentUser.uid, to: target.id, status: "pending", createdAt: serverTimestamp()
         });
         friendUsernameInput.value = "";
