@@ -81,6 +81,17 @@
     .leaderboard-status { color:#9aaac5; font-size:13px; margin-top:12px; min-height:18px; }
     @media(max-width:480px) { .leaderboard-table th,.leaderboard-table td { padding:10px 5px; font-size:12px; } }
 
+
+    .ad-banner { margin:0 auto; width:min(1100px,86%); padding:18px 22px; border:1px dashed #42658f; border-radius:12px; background:linear-gradient(110deg,#0b1830,#21112a); text-align:center; color:#aab5d1; }
+    .ad-label { display:block; margin-bottom:7px; color:#7f91ad; font-size:10px; font-weight:bold; letter-spacing:2px; }
+    .ad-banner strong { color:#00eaff; font-size:18px; }
+    .reward-ad { margin:18px 0 22px; padding:18px; border:1px solid #8b4cff; border-radius:13px; background:linear-gradient(115deg,#17143b,#25102c); box-shadow:0 0 16px #8b4cff22; }
+    .reward-ad h3 { color:#d2a7ff; margin-bottom:8px; }
+    .reward-ad p { color:#b7b6d0; font-size:13px; line-height:1.5; margin-bottom:12px; }
+    .reward-ad button { padding:11px 16px; border:0; border-radius:8px; background:linear-gradient(90deg,#7545ff,#008cff); color:#fff; font-weight:bold; cursor:pointer; }
+    .reward-ad button:disabled { opacity:.6; cursor:not-allowed; }
+    #rewardAdStatus { display:block; margin-top:10px; color:#9ee8ff; font-size:12px; min-height:16px; }
+
     .modal-backdrop { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; padding:20px; background:#02040bdc; }
     .modal-backdrop.show { display:flex; }
     .auth-panel { width:min(100%,430px); position:relative; padding:30px; background:#0c1428; border:1px solid #078cff; border-radius:16px; box-shadow:0 0 35px #007bff44; }
@@ -139,6 +150,12 @@
     </div>
   </section>
 
+  <aside class="ad-banner" aria-label="Advertisement demo area">
+    <span class="ad-label">ADVERTISEMENT · TEST MODE</span>
+    <strong>YOUR NEXT GREAT GAME STARTS HERE</strong>
+    <p style="margin-top:7px;font-size:12px">GAMEVERSE demo banner — no real advertisement is being served.</p>
+  </aside>
+
   <section class="section" id="categories">
     <h2>⚡ GAME CATEGORIES</h2>
     <div class="categories">
@@ -159,6 +176,12 @@
       <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
       <div class="xp-details"><span id="xpProgressText">0 / 500 XP to Level 2</span><span>🎯 +100 XP per game launch • +50 XP for a new game</span></div>
       <p id="xpCloudStatus" class="achievement-summary" role="status" aria-live="polite" style="margin:12px 0 0">☁️ Sign in to sync progress.</p>
+    </div>
+    <div class="reward-ad" id="rewardAdBox">
+      <h3>🎁 BONUS XP TEST AD</h3>
+      <p>Try the demo rewarded-ad experience. After the short test countdown, you can claim <strong>+50 XP</strong>. This is a simulation, not a real advertisement.</p>
+      <button id="watchRewardAdBtn" type="button">▶ START TEST AD</button>
+      <span id="rewardAdStatus" role="status" aria-live="polite">Sign in to try the demo reward.</span>
     </div>
     <div class="achievement-toolbar">
       <span class="achievement-summary" id="achievementCount">0 / 5 badges unlocked</span>
@@ -578,6 +601,48 @@
       if (progress.plays >= 25) unlockAchievement("veteran");
       renderAchievements();
     }
+    let rewardAdRunning = false;
+    const rewardButton = document.getElementById("watchRewardAdBtn");
+    const rewardStatus = document.getElementById("rewardAdStatus");
+    rewardButton.addEventListener("click", () => {
+      if (!currentUser) {
+        rewardStatus.textContent = "Please log in first to use the demo reward.";
+        return;
+      }
+      if (!progressReady || rewardAdRunning) return;
+      const dayKey = new Date().toISOString().slice(0, 10);
+      const claimKey = `gameverse-demo-ad-${currentUser.uid}-${dayKey}`;
+      if (localStorage.getItem(claimKey)) {
+        rewardStatus.textContent = "You have already claimed today's demo reward. Come back tomorrow!";
+        return;
+      }
+      rewardAdRunning = true;
+      rewardButton.disabled = true;
+      let seconds = 5;
+      rewardStatus.textContent = `TEST AD PLAYING… ${seconds}`;
+      const countdown = setInterval(() => {
+        seconds--;
+        if (seconds > 0) {
+          rewardStatus.textContent = `TEST AD PLAYING… ${seconds}`;
+          return;
+        }
+        clearInterval(countdown);
+        const progress = readProgress();
+        const oldLevel = Math.floor(progress.xp / 500) + 1;
+        progress.xp += 50;
+        saveProgress(progress);
+        renderAchievements();
+        const newLevel = Math.floor(progress.xp / 500) + 1;
+        document.getElementById("achievementNotice").textContent = newLevel > oldLevel
+          ? `🎉 LEVEL UP! You reached Level ${newLevel}!`
+          : "🎁 +50 XP demo reward added!";
+        localStorage.setItem(claimKey, "claimed");
+        rewardStatus.textContent = "Demo complete! +50 XP added. This was not a real ad.";
+        rewardButton.textContent = "✓ DEMO REWARD CLAIMED";
+        rewardAdRunning = false;
+      }, 1000);
+    });
+
     window.GAMEVERSE = {
       recordGameLaunch,
       unlockAchievement,
@@ -706,6 +771,9 @@
       progressReady = false;
       renderAchievements();
       if (user) {
+        rewardStatus.textContent = "Ready! Start the demo to test the +50 XP reward.";
+        rewardButton.disabled = false;
+        rewardButton.textContent = "▶ START TEST AD";
         welcomeUser.textContent = `Hi, ${user.displayName || user.email.split("@")[0]}!`;
         renderAvatar(user);
         profileAvatarBtn.hidden = false;
@@ -714,6 +782,9 @@
         logoutBtn.hidden = false;
         await loadAndSyncProgress(user);
       } else {
+        rewardStatus.textContent = "Sign in to try the demo reward.";
+        rewardButton.disabled = false;
+        rewardButton.textContent = "▶ START TEST AD";
         refreshLeaderboard();
         welcomeUser.textContent = "";
         profileAvatarBtn.hidden = true;
