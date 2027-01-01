@@ -881,32 +881,59 @@
       });
     }
 
-    async function loadAndSyncProgress(user) {
-      progressReady = false;
-      setCloudStatus("☁️ Syncing your progress...");
-      const local = readProgress();
-      try {
-        const snapshot = await getDoc(progressDoc(user));
-        const cloud = snapshot.exists() ? snapshot.data() : emptyProgress();
-        const merged = mergeProgress(local, cloud);
-        localStorage.setItem(achievementKey(user), JSON.stringify(merged));
-        progressReady = true;
-        renderAchievements();
-        await setDoc(progressDoc(user), {
-          ...merged,
-          updatedAt: serverTimestamp()
-        }, { merge: true });
-        await publishLeaderboardEntry(user, merged);
-        await refreshLeaderboard();
-        setCloudStatus("☁️ Progress synced to your GAMEVERSE account.");
-      } catch (error) {
-        console.error("Could not load GAMEVERSE cloud progress:", error);
-        // Keep local progress usable when Firestore is not enabled or rules need updating.
-        progressReady = true;
-        renderAchievements();
-        setCloudStatus("⚠️ Cloud sync unavailable. Check Firestore setup/rules; this device still saves locally.", true);
-      }
-    }
+    
+async function loadAndSyncProgress(user) {
+  progressReady = false;
+  setCloudStatus("☁️ Syncing your progress...");
+
+  const local = readProgress();
+
+  try {
+    console.log("GAMEVERSE: Testing progress read...");
+    const snapshot = await getDoc(progressDoc(user));
+    console.log("GAMEVERSE: Progress read successful.");
+
+    const cloud = snapshot.exists()
+      ? snapshot.data()
+      : emptyProgress();
+
+    const merged = mergeProgress(local, cloud);
+
+    localStorage.setItem(
+      achievementKey(user),
+      JSON.stringify(merged)
+    );
+
+    progressReady = true;
+    renderAchievements();
+
+    console.log("GAMEVERSE: Testing progress write...");
+    await setDoc(progressDoc(user), {
+      ...merged,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+
+    console.log("GAMEVERSE: Progress write successful.");
+
+    console.log("GAMEVERSE: Testing leaderboard...");
+    await publishLeaderboardEntry(user, merged);
+    await refreshLeaderboard();
+
+    setCloudStatus("☁️ Progress synced to your GAMEVERSE account.");
+
+  } catch (error) {
+    console.error("GAMEVERSE SYNC FAILURE:", error);
+
+    progressReady = true;
+    renderAchievements();
+
+    setCloudStatus(
+      "⚠️ Cloud sync unavailable. Your local progress is still saved.",
+      true
+    );
+  }
+}
+    
     function renderAchievements() {
       const progress = readProgress();
       const level = Math.floor(progress.xp / 500) + 1;
